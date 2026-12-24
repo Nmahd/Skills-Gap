@@ -11,7 +11,6 @@ import {
   TrendingUp,
   BarChart3,
   ArrowUpRight,
-  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -72,79 +71,35 @@ export function HeroDashboardSnapshot() {
     SPRINT_POINTS.find((p) => p.day === hoveredDay) ?? SPRINT_POINTS[5];
 
   return (
-    <div className="relative mt-14 pb-6 lg:mt-18">
-      {/* Warm Burnt-Orange Ambient Stage Glow */}
+    <div className="relative mt-12">
+      {/* Subtle warm ambient glow behind the browser frame */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -top-8 bottom-2 -z-10 rounded-[44px] bg-[radial-gradient(ellipse_at_center,rgba(234,88,12,0.18)_0%,rgba(251,146,60,0.09)_42%,rgba(250,249,246,0)_74%)] blur-2xl"
+        className="pointer-events-none absolute -inset-x-6 -top-4 bottom-0 -z-10 rounded-[36px] bg-gradient-to-b from-[#C2410C]/10 via-[#FB923C]/5 to-transparent blur-2xl"
       />
 
-      {/* 3D Floating Pop-Out Depth Badge (Top Right) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-5 right-6 z-20 hidden items-center gap-2.5 rounded-2xl border border-[#EA580C]/25 bg-[#101828] px-4 py-2.5 text-[#FAF9F6] shadow-[0_18px_36px_-10px_rgba(194,65,12,0.45)] lg:flex"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#C2410C] text-[#FFFFFF]">
-          <Sparkles className="h-3.5 w-3.5" />
-        </span>
-        <div>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-[#FAF9F6]/65">
-            Live Sprint Lift
-          </p>
-          <p className="text-xs font-bold text-[#FFFFFF]">
-            +48% Readiness · 38% → 86%
-          </p>
-        </div>
-      </div>
-
-      {/* 3D Floating Pop-Out Depth Badge (Bottom Left) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-1 left-8 z-20 hidden items-center gap-2.5 rounded-2xl border border-[#FED7AA] bg-[#FFFFFF]/95 px-4 py-2.5 shadow-[0_18px_38px_-12px_rgba(16,24,40,0.22)] backdrop-blur-sm lg:flex"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
-          <Check className="h-4 w-4" strokeWidth={2.5} />
-        </span>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#C2410C]">
-            Auto-Proven Milestone
-          </p>
-          <p className="text-xs font-bold text-[#101828]">
-            PostgreSQL RLS · Verified on Day 05
-          </p>
-        </div>
-      </div>
-
-      {/* 3D Perspective Stage */}
-      <div className="[perspective:1800px]">
-        <div className="transform-gpu overflow-hidden rounded-[26px] border border-[#E4E4E7] border-b-[6px] border-b-[#101828] bg-[#FFFFFF] shadow-[0_38px_72px_-24px_rgba(16,24,40,0.32),0_14px_32px_-12px_rgba(194,65,12,0.18)] transition-transform duration-700 ease-out lg:[transform:rotateX(9deg)_rotateY(-4deg)_rotateZ(0.4deg)] lg:hover:[transform:rotateX(0deg)_rotateY(0deg)_rotateZ(0deg)_translateY(-6px)]">
-          {/* Top Metallic Gloss Highlight */}
-          <div
-            aria-hidden="true"
-            className="h-1 w-full bg-gradient-to-r from-[#101828] via-[#C2410C] to-[#FB923C]"
-          />
-
-          {/* Browser Chrome Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAF9F6] px-4 py-2.5 sm:px-5">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#C2410C]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#FB923C]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
-              <span className="ml-2 hidden rounded-md border border-[#E4E4E7] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-medium text-[#52525B] sm:inline-block">
-                app.skillgap.dev/dashboard
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C2410C]" />
-                Interactive 3D Workspace Preview
-              </span>
-              <span className="hidden text-[11px] text-[#71717A] md:inline">
-                alex.chen@devmail.io
-              </span>
-            </div>
+      <div className="overflow-hidden rounded-[24px] border border-[#E4E4E7] bg-[#FFFFFF] shadow-[0_24px_60px_-24px_rgba(16,24,40,0.18)]">
+        {/* Browser Chrome Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAF9F6] px-4 py-2.5 sm:px-5">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+            <span className="ml-2 hidden rounded-md border border-[#E4E4E7] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-medium text-[#52525B] sm:inline-block">
+              app.skillgap.dev/dashboard
+            </span>
           </div>
+
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C2410C]" />
+              Live Workspace Snapshot
+            </span>
+            <span className="hidden text-[11px] text-[#71717A] md:inline">
+              Demo preview · alex.chen@devmail.io
+            </span>
+          </div>
+        </div>
 
           {/* App Shell Split: Sidebar + Main Dashboard */}
           <div className="grid lg:grid-cols-12">
@@ -541,6 +496,5 @@ export function HeroDashboardSnapshot() {
           </div>
         </div>
       </div>
-    </div>
   );
 }
