@@ -13,7 +13,8 @@ Validated strictly in `src/lib/env.ts`:
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_APP_URL`
 - `DATABASE_URL` (migrations only)
-- `GEMINI_API_KEY`, `GEMINI_MODEL` (e.g. `gemini-helium` or `gemini-3.5-flash-lite`), optional `GEMINI_FALLBACK_MODEL`
+- `GEMINI_API_KEY`, `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` or `gemini-3.6-flash`), optional `GEMINI_FALLBACK_MODEL`
+- Optional zero-card OpenAI-compatible failover providers (auto-cascaded on Gemini `429`/`503`/`504`): `CEREBRAS_API_KEY` (+ `CEREBRAS_MODEL`), `GROQ_API_KEY` (+ `GROQ_MODEL`), `OPENROUTER_API_KEY` (+ `OPENROUTER_MODEL`), `NVIDIA_API_KEY` (+ `NVIDIA_MODEL`)
 
 ## Database Schema (`supabase/migrations/001..003`)
 7 RLS-enabled tables (`(select auth.uid()) = user_id`):

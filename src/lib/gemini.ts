@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import type { z } from "zod";
-import { getServerEnv } from "@/lib/env";
+import { getServerEnv, type FallbackAiProvider } from "@/lib/env";
 
 export interface GeminiMessage {
   role: "system" | "user" | "assistant";
@@ -61,6 +61,7 @@ function getGeminiClient(): {
   client: GoogleGenAI;
   model: string;
   fallbackModel?: string;
+  fallbackProviders: FallbackAiProvider[];
 } {
   if (typeof window !== "undefined") {
     throw new Error("Gemini client must only run on the server.");
@@ -76,6 +77,7 @@ function getGeminiClient(): {
     client: cachedClient,
     model: env.geminiModel,
     fallbackModel: env.geminiFallbackModel,
+    fallbackProviders: env.fallbackProviders,
   };
 }
 
@@ -379,6 +381,115 @@ function extractInteractionText(interaction: unknown): {
   return { text: "", status, errorDetail };
 }
 
+async function callOpenAiCompat(options: {
+  provider: FallbackAiProvider;
+  messages: GeminiMessage[];
+  maxTokens: number;
+  jsonSchema?: Record<string, unknown>;
+  timeoutMs: number;
+  signal?: AbortSignal;
+}): Promise<string> {
+  const { provider, messages, maxTokens, jsonSchema, timeoutMs, signal } =
+    options;
+
+  const formattedMessages = messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
+
+  if (jsonSchema) {
+    const schemaInstruction = `CRITICAL: Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary):\n${JSON.stringify(jsonSchema)}`;
+    if (formattedMessages[0]?.role === "system") {
+      formattedMessages[0] = {
+        role: "system",
+        content: `${formattedMessages[0].content}\n\n${schemaInstruction}`,
+      };
+    } else {
+      formattedMessages.unshift({ role: "system", content: schemaInstruction });
+    }
+  }
+
+  const executeRequest = async (useJsonFormat: boolean): Promise<Response> => {
+    const { controller, cleanup, didTimeout } = createLinkedController(
+      timeoutMs,
+      signal
+    );
+    try {
+      const body: Record<string, unknown> = {
+        model: provider.model,
+        messages: formattedMessages,
+        max_tokens: maxTokens,
+        temperature: jsonSchema ? 0.2 : 0.6,
+      };
+      if (useJsonFormat) {
+        body.response_format = { type: "json_object" };
+      }
+
+      return await fetch(`${provider.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${provider.apiKey}`,
+          ...(provider.extraHeaders ?? {}),
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (signal?.aborted && !didTimeout()) {
+        throw new GeminiApiError("Request cancelled by client.", 499, false);
+      }
+      if (didTimeout()) {
+        throw new GeminiApiError(
+          `Fallback provider (${provider.name}) timed out.`,
+          504,
+          true
+        );
+      }
+      throw classifyGeminiError(err);
+    } finally {
+      cleanup();
+    }
+  };
+
+  let res = await executeRequest(Boolean(jsonSchema));
+  // Some free open-source models reject response_format: { type: "json_object" } with 400
+  if (jsonSchema && res.status === 400) {
+    res = await executeRequest(false);
+  }
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    if (res.status === 429) {
+      throw new GeminiApiError(
+        "AI service is temporarily busy (rate limit). Please wait a few seconds and retry.",
+        429,
+        true
+      );
+    }
+    throw new GeminiApiError(
+      `Fallback (${provider.name}) HTTP ${res.status}: ${errText.slice(0, 180)}`,
+      res.status >= 500 ? 503 : 502,
+      res.status >= 500 || res.status === 429
+    );
+  }
+
+  const payload = (await res.json()) as {
+    choices?: Array<{
+      message?: { content?: string | null };
+    }>;
+  };
+  const content = payload.choices?.[0]?.message?.content?.trim() ?? "";
+  if (!content) {
+    throw new GeminiApiError(
+      `Fallback (${provider.name}) returned an empty response.`,
+      502,
+      true
+    );
+  }
+  return content;
+}
+
 export async function geminiStructured<T>(options: {
   messages: GeminiMessage[];
   schemaName: string;
@@ -390,15 +501,19 @@ export async function geminiStructured<T>(options: {
   timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<T> {
-  const { client, model, fallbackModel } = getGeminiClient();
+  const { client, model, fallbackModel, fallbackProviders } = getGeminiClient();
   const { systemInstruction, steps } = buildInteractionPayload(
     options.messages,
     options.inlineDocuments
   );
 
+  const hasInlineDocs = Boolean(options.inlineDocuments?.length);
+  const canUseCompatFallbacks = !hasInlineDocs && fallbackProviders.length > 0;
   const totalBudgetMs = options.timeoutMs ?? 50_000;
   const startedAt = Date.now();
-  const attempts: Array<{
+  const maxOutputTokens = Math.max(options.maxTokens ?? 2400, 1800);
+
+  const geminiAttempts: Array<{
     targetModel: string;
     thinkingLevel: GeminiThinkingLevel;
     attemptTimeoutMs: number;
@@ -406,19 +521,29 @@ export async function geminiStructured<T>(options: {
     {
       targetModel: model,
       thinkingLevel: options.thinkingLevel ?? "minimal",
-      attemptTimeoutMs: Math.min(30_000, totalBudgetMs),
-    },
-    {
-      targetModel: fallbackModel && fallbackModel !== model ? fallbackModel : model,
-      thinkingLevel: "minimal",
-      attemptTimeoutMs: Math.max(15_000, totalBudgetMs - 30_000),
+      attemptTimeoutMs: Math.min(28_000, totalBudgetMs),
     },
   ];
 
+  if (fallbackModel && fallbackModel !== model) {
+    geminiAttempts.push({
+      targetModel: fallbackModel,
+      thinkingLevel: "minimal",
+      attemptTimeoutMs: Math.max(15_000, totalBudgetMs - 28_000),
+    });
+  } else if (!canUseCompatFallbacks) {
+    // Only retry the same Gemini model if no external fallback providers are configured
+    geminiAttempts.push({
+      targetModel: model,
+      thinkingLevel: "minimal",
+      attemptTimeoutMs: Math.max(15_000, totalBudgetMs - 28_000),
+    });
+  }
+
   let lastError: GeminiApiError | null = null;
 
-  for (let i = 0; i < attempts.length; i++) {
-    const attempt = attempts[i];
+  for (let i = 0; i < geminiAttempts.length; i++) {
+    const attempt = geminiAttempts[i];
     const remainingBudget = totalBudgetMs - (Date.now() - startedAt);
     if (remainingBudget < 5_000) break;
 
@@ -441,7 +566,7 @@ export async function geminiStructured<T>(options: {
             schema: options.jsonSchema,
           },
           generation_config: {
-            max_output_tokens: Math.max(options.maxTokens ?? 2400, 1800),
+            max_output_tokens: maxOutputTokens,
             thinking_level: attempt.thinkingLevel,
           },
         },
@@ -482,18 +607,49 @@ export async function geminiStructured<T>(options: {
 
       lastError = classified;
 
-      const hasNextAttempt = i < attempts.length - 1;
-      if (!classified.retryable || !hasNextAttempt) {
+      const hasNextGeminiAttempt = i < geminiAttempts.length - 1;
+      if (!classified.retryable) {
+        if (canUseCompatFallbacks) break;
         throw classified;
       }
 
-      // Brief backoff on rate limits / transient overload before retry
-      const backoffMs = classified.status === 429 ? 1200 : 400;
-      if (totalBudgetMs - (Date.now() - startedAt) > backoffMs + 6000) {
-        await sleep(backoffMs, options.signal);
+      if (hasNextGeminiAttempt) {
+        const backoffMs = classified.status === 429 ? 800 : 350;
+        if (totalBudgetMs - (Date.now() - startedAt) > backoffMs + 6000) {
+          await sleep(backoffMs, options.signal);
+        }
       }
     } finally {
       cleanup();
+    }
+  }
+
+  // Cascade immediately to zero-card OpenAI-compatible fallback providers (Cerebras -> Groq -> OpenRouter -> NVIDIA)
+  if (canUseCompatFallbacks) {
+    for (const provider of fallbackProviders) {
+      const remainingBudget = totalBudgetMs - (Date.now() - startedAt);
+      if (remainingBudget < 5_000) break;
+
+      try {
+        console.warn(
+          `[AI Failover] Gemini (${lastError?.status ?? "err"}) -> ${provider.name} (${provider.model})`
+        );
+        const raw = await callOpenAiCompat({
+          provider,
+          messages: options.messages,
+          maxTokens: maxOutputTokens,
+          jsonSchema: options.jsonSchema,
+          timeoutMs: Math.min(24_000, remainingBudget),
+          signal: options.signal,
+        });
+        return parseAndValidate(raw, options.zodSchema);
+      } catch (err) {
+        if (options.signal?.aborted) {
+          throw new GeminiApiError("Request cancelled by client.", 499, false);
+        }
+        lastError =
+          err instanceof GeminiApiError ? err : classifyGeminiError(err);
+      }
     }
   }
 
@@ -514,12 +670,15 @@ export async function geminiChat(options: {
   timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<string> {
-  const { client, model, fallbackModel } = getGeminiClient();
+  const { client, model, fallbackModel, fallbackProviders } = getGeminiClient();
   const { systemInstruction, steps } = buildInteractionPayload(options.messages);
 
+  const canUseCompatFallbacks = fallbackProviders.length > 0;
   const totalBudgetMs = options.timeoutMs ?? 28_000;
   const startedAt = Date.now();
-  const attempts: Array<{
+  const maxOutputTokens = Math.max(options.maxTokens ?? 700, 500);
+
+  const geminiAttempts: Array<{
     targetModel: string;
     thinkingLevel: GeminiThinkingLevel;
     attemptTimeoutMs: number;
@@ -527,19 +686,28 @@ export async function geminiChat(options: {
     {
       targetModel: model,
       thinkingLevel: options.thinkingLevel ?? "minimal",
-      attemptTimeoutMs: Math.min(16_000, totalBudgetMs),
-    },
-    {
-      targetModel: fallbackModel && fallbackModel !== model ? fallbackModel : model,
-      thinkingLevel: "minimal",
-      attemptTimeoutMs: Math.max(10_000, totalBudgetMs - 16_000),
+      attemptTimeoutMs: Math.min(15_000, totalBudgetMs),
     },
   ];
 
+  if (fallbackModel && fallbackModel !== model) {
+    geminiAttempts.push({
+      targetModel: fallbackModel,
+      thinkingLevel: "minimal",
+      attemptTimeoutMs: Math.max(10_000, totalBudgetMs - 15_000),
+    });
+  } else if (!canUseCompatFallbacks) {
+    geminiAttempts.push({
+      targetModel: model,
+      thinkingLevel: "minimal",
+      attemptTimeoutMs: Math.max(10_000, totalBudgetMs - 15_000),
+    });
+  }
+
   let lastError: GeminiApiError | null = null;
 
-  for (let i = 0; i < attempts.length; i++) {
-    const attempt = attempts[i];
+  for (let i = 0; i < geminiAttempts.length; i++) {
+    const attempt = geminiAttempts[i];
     const remainingBudget = totalBudgetMs - (Date.now() - startedAt);
     if (remainingBudget < 4_000) break;
 
@@ -557,7 +725,7 @@ export async function geminiChat(options: {
           system_instruction: systemInstruction,
           input: steps,
           generation_config: {
-            max_output_tokens: Math.max(options.maxTokens ?? 700, 500),
+            max_output_tokens: maxOutputTokens,
             thinking_level: attempt.thinkingLevel,
           },
         },
@@ -597,17 +765,47 @@ export async function geminiChat(options: {
 
       lastError = classified;
 
-      const hasNextAttempt = i < attempts.length - 1;
-      if (!classified.retryable || !hasNextAttempt) {
+      const hasNextGeminiAttempt = i < geminiAttempts.length - 1;
+      if (!classified.retryable) {
+        if (canUseCompatFallbacks) break;
         throw classified;
       }
 
-      const backoffMs = classified.status === 429 ? 1000 : 350;
-      if (totalBudgetMs - (Date.now() - startedAt) > backoffMs + 5000) {
-        await sleep(backoffMs, options.signal);
+      if (hasNextGeminiAttempt) {
+        const backoffMs = classified.status === 429 ? 700 : 300;
+        if (totalBudgetMs - (Date.now() - startedAt) > backoffMs + 5000) {
+          await sleep(backoffMs, options.signal);
+        }
       }
     } finally {
       cleanup();
+    }
+  }
+
+  // Cascade immediately to zero-card OpenAI-compatible fallback providers
+  if (canUseCompatFallbacks) {
+    for (const provider of fallbackProviders) {
+      const remainingBudget = totalBudgetMs - (Date.now() - startedAt);
+      if (remainingBudget < 4_000) break;
+
+      try {
+        console.warn(
+          `[AI Failover] Gemini chat (${lastError?.status ?? "err"}) -> ${provider.name} (${provider.model})`
+        );
+        return await callOpenAiCompat({
+          provider,
+          messages: options.messages,
+          maxTokens: maxOutputTokens,
+          timeoutMs: Math.min(16_000, remainingBudget),
+          signal: options.signal,
+        });
+      } catch (err) {
+        if (options.signal?.aborted) {
+          throw new GeminiApiError("Request cancelled by client.", 499, false);
+        }
+        lastError =
+          err instanceof GeminiApiError ? err : classifyGeminiError(err);
+      }
     }
   }
 
