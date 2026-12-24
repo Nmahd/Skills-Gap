@@ -60,7 +60,7 @@ async function callOpenRouterOnce(
         ...payload,
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(22000),
+      signal: AbortSignal.timeout(14000),
     });
   } catch (err) {
     const isTimeout =

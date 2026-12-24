@@ -70,6 +70,8 @@ export function SkillImportPanel({
     }
 
     setExtracting(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 28000);
     try {
       const formData = new FormData();
       if (tab === "file" && selectedFile) {
@@ -81,6 +83,7 @@ export function SkillImportPanel({
       const res = await fetch("/api/skills/extract", {
         method: "POST",
         body: formData,
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -139,10 +142,16 @@ export function SkillImportPanel({
         });
       }
     } catch (err) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
       setError(
-        err instanceof Error ? err.message : "Could not extract skills."
+        isAbort
+          ? "Extraction timed out on the free AI model. Please click retry."
+          : err instanceof Error
+          ? err.message
+          : "Could not extract skills."
       );
     } finally {
+      clearTimeout(timeoutId);
       setExtracting(false);
     }
   }
