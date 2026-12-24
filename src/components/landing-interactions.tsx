@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { id: "how-it-works", label: "How it works" },
-  { id: "workspace", label: "Workspace" },
-  { id: "who-its-for", label: "Who it's for" },
+  { id: "workspace", label: "Insights" },
+  { id: "why-skillgap", label: "Why SkillGap" },
   { id: "faq", label: "FAQ" },
 ] as const;
 

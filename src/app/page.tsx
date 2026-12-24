@@ -3,10 +3,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
+  BarChart3,
+  CheckCircle2,
   FolderGit2,
-  MessageSquare,
+  MessageSquareCode,
   ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
 } from "lucide-react";
@@ -17,95 +19,46 @@ import {
   LandingNav,
 } from "@/components/landing-interactions";
 import { LandingChatbot } from "@/components/landing-chatbot";
+import { HeroDashboardSnapshot } from "@/components/hero-dashboard-snapshot";
+import {
+  ShowcaseVideoBanner,
+  WhyChooseSkillGapSection,
+} from "@/components/landing-sections";
 
-const BENTO_PILLARS = [
+const INSIGHT_ROWS = [
   {
-    title: "Spot Missing Skills",
-    body: "Upload your resume or LinkedIn PDF, paste a real job post, and see what matches versus what is holding you back.",
-    pill: "Side-by-side Skill Diff Matrix",
     icon: Target,
-    cardBg: "bg-[#EAECEF]",
-    iconBg: "bg-[#101828] text-[#FAF9F6]",
+    title: "Exact Skill Diff",
+    detail: "Splits matched skills from Critical, Important, and Bonus gaps.",
   },
   {
-    title: "Ship 7-Day Proof",
-    body: "Skip generic todo apps. Get a focused one-week build plan aimed straight at the gaps recruiters actually screen for.",
-    pill: "Daily milestones · auto-proven",
-    icon: FolderGit2,
-    cardBg: "bg-[#F5E4DA]",
-    iconBg: "bg-[#C2410C] text-[#FAF9F6]",
+    icon: BarChart3,
+    title: "Daily Sprint Tracking",
+    detail: "Saves Day 1 through Day 7 milestones in PostgreSQL as you build.",
   },
   {
-    title: "Defend Every Choice",
-    body: "Walk into technical screens ready with five project-specific questions, talking points, and a context-aware mentor.",
-    pill: "Built around your real code",
-    icon: MessageSquare,
-    cardBg: "bg-[#E6DFD8]",
-    iconBg: "bg-[#0F766E] text-[#FAF9F6]",
-  },
-];
-
-const WORKFLOW_STEPS = [
-  {
-    step: "01",
-    title: "Bring your real baseline",
-    description:
-      "Upload your Resume or LinkedIn PDF (or link your public GitHub). SkillGap pulls your current skills and proficiency levels in seconds—no tedious form filling.",
-    meta: "PDF, DOCX, GitHub API",
-  },
-  {
-    step: "02",
-    title: "Diff against a target role",
-    description:
-      "Paste any job description you actually want. Instead of a vague score, you get a clean split: skills you already have versus Critical, Important, and Bonus gaps.",
-    meta: "Honest match score",
-  },
-  {
-    step: "03",
-    title: "Close the gap in one week",
-    description:
-      "Generate a 7-day portfolio project built around those exact missing skills. Check off each day as you build. Hit Day 7 and your gaps flip to Proven automatically.",
-    meta: "Verifiable proof-of-work",
-  },
-];
-
-const AUDIENCE_CARDS = [
-  {
-    role: "Engineers aiming a level up",
-    headline: "Bridge the gap from mid-level to senior roles",
-    detail:
-      "Job posts ask for distributed caching, row-level security, or observability you haven't touched at work yet. Build one clean, defensible repo in seven days instead of guessing.",
-  },
-  {
-    role: "Career switchers & self-taught builders",
-    headline: "Replace buzzwords with shipped links",
-    detail:
-      "When your past job title doesn't match the role you want, recruiters look for proof. Show them a live URL and GitHub repo tailored directly to their stack.",
-  },
-  {
-    role: "Graduates tired of silent rejections",
-    headline: "Stop sending the same resume 100 times",
-    detail:
-      "Pick five real roles you care about, spot the repeating missing skills across them, and spend a focused week building something worth talking about in interviews.",
+    icon: MessageSquareCode,
+    title: "Interview Defense Prep",
+    detail: "Generates five project-specific technical questions around your repo.",
   },
 ];
 
 const FAQS = [
   {
     q: "How does LinkedIn import work if I don't want to type my skills manually?",
-    a: "Open your LinkedIn profile, click More → Save to PDF, and drop that file into onboarding or Skill Inventory. You can also paste your public GitHub profile link or upload a regular PDF/DOCX resume.",
+    a: "Open your LinkedIn profile, click More → Save to PDF, and drop that file into onboarding or Skill Inventory. You can also paste your public GitHub profile link or upload a regular PDF or DOCX resume.",
   },
   {
     q: "Is this another resume rewriter?",
-    a: "No. Rewriting bullet points doesn't help when a hiring manager asks you to whiteboard a system you've never built. SkillGap shows what is missing and gives you a concrete 7-day project to actually build and prove it.",
+    a: "No. Rewriting bullet points falls apart the moment a hiring manager asks you to whiteboard a system you never built. SkillGap shows what is missing and gives you a 7-day project to build and prove it.",
   },
   {
     q: "What happens when I finish all 7 days of a sprint?",
-    a: "As you check off each milestone, your sprint progress updates in the database. Once Day 7 is checked, the linked skill gaps automatically flip to Proven and your match score updates to reflect the work you shipped.",
+    a: "Each checked milestone updates your sprint progress in the database. Once Day 7 is checked, the linked skill gaps flip to Proven and your match score updates to reflect the shipped work.",
   },
   {
     q: "How does the Engineering Mentor know what I am working on?",
-    a: "Whenever you open the Mentor drawer inside a job workspace, the server reads your saved skills, that role's missing gaps, your generated project, and which days you have finished—so answers stay specific to your build.",
+    a: "When you open the Mentor drawer inside a job workspace, the server loads your saved skills, that role's missing gaps, your generated project, and which days you finished—so answers stay tied to your code.",
   },
 ];
 
@@ -148,8 +101,8 @@ export default async function LandingPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6">
-        {/* HERO SECTION — Asymmetric Editorial Layout + Floating Readiness Card */}
-        <section className="relative pt-14 pb-12 lg:pt-20 lg:pb-16">
+        {/* HERO SECTION — Untouched Core Editorial Layout + Creative Live Dashboard Snapshot */}
+        <section className="relative pt-14 pb-16 lg:pt-20 lg:pb-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy Column */}
             <div className="animate-fade-up lg:col-span-7">
@@ -164,16 +117,16 @@ export default async function LandingPage() {
                   <Image
                     src="/images/avatar-builder-1.jpg"
                     alt="Software engineer profile"
-                    width={46}
-                    height={46}
-                    className="h-10 w-10 rounded-full border-2 border-[#FAF9F6] object-cover sm:h-12 sm:w-12"
+                    width={48}
+                    height={48}
+                    className="h-10 w-10 rounded-full border-2 border-[#FAF9F6] object-cover shadow-xs sm:h-12 sm:w-12"
                   />
                   <Image
                     src="/images/avatar-builder-2.jpg"
                     alt="Product engineer profile"
-                    width={46}
-                    height={46}
-                    className="-ml-2.5 h-10 w-10 rounded-full border-2 border-[#FAF9F6] object-cover sm:h-12 sm:w-12"
+                    width={48}
+                    height={48}
+                    className="-ml-2.5 h-10 w-10 rounded-full border-2 border-[#FAF9F6] object-cover shadow-xs sm:h-12 sm:w-12"
                   />
                 </span>{" "}
                 SHORTEST PATH FROM SKILL GAP TO PROOF.
@@ -197,7 +150,7 @@ export default async function LandingPage() {
                   />
                 </Link>
                 <a
-                  href="#workspace"
+                  href="#how-it-works"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#101828] transition-all duration-200 hover:border-[#101828] active:scale-[0.98]"
                 >
                   See how it works
@@ -217,7 +170,7 @@ export default async function LandingPage() {
               </div>
 
               {/* Main Editorial Studio Portrait Frame */}
-              <div className="relative overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#FFFFFF]">
+              <div className="relative overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#FFFFFF] shadow-[0_20px_50px_-28px_rgba(16,24,40,0.22)]">
                 <Image
                   src="/images/hero-builder.jpg"
                   alt="Software engineer building a 7-day proof-of-work project"
@@ -228,7 +181,7 @@ export default async function LandingPage() {
                 />
 
                 {/* Subtle Crisp Status Pill anchored bottom-left */}
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF]/95 px-4 py-2.5 backdrop-blur-xs">
+                <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF]/95 px-4 py-2.5 backdrop-blur-xs">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[#52525B]">
                       Active 7-Day Proof
@@ -243,7 +196,7 @@ export default async function LandingPage() {
                 </div>
               </div>
 
-              {/* Floating Dark Charcoal Metric Card (Doctorala Signature) */}
+              {/* Floating Dark Charcoal Metric Card */}
               <div className="mt-4 rounded-2xl bg-[#101828] p-4 text-[#FAF9F6] shadow-sm transition-transform duration-300 ease-out hover:-translate-y-1 sm:absolute sm:-top-7 sm:-right-5 sm:mt-0 sm:w-52">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#FAF9F6]/80">
@@ -292,302 +245,260 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          {/* 3-COLUMN BENTO CARDS (Directly below Hero, matching Doctorala structure) */}
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {BENTO_PILLARS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.title}
-                  href={primaryHref}
-                  className={`group flex flex-col justify-between rounded-3xl p-6 transition-transform hover:-translate-y-0.5 ${item.cardBg}`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <h2 className="text-xl font-bold tracking-tight text-[#101828]">
-                        {item.title}
-                      </h2>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFFFFF] text-[#101828] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm leading-relaxed text-[#52525B]">
-                      {item.body}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 flex items-center gap-2.5 rounded-full bg-[#FFFFFF] px-3 py-2">
-                    {idx === 0 ? (
-                      <Image
-                        src="/images/avatar-builder-2.jpg"
-                        alt="Verified builder profile"
-                        width={28}
-                        height={28}
-                        className="h-7 w-7 shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${item.iconBg}`}
-                      >
-                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </span>
-                    )}
-                    <span className="truncate text-xs font-semibold text-[#101828]">
-                      {item.pill}
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          {/* CREATIVE LIVE DASHBOARD SNAPSHOT (Anchored inside Hero flow) */}
+          <HeroDashboardSnapshot />
         </section>
 
-        {/* SECTION 2: HOW IT WORKS */}
+        {/* SECTION 1 (REFERENCE STYLE): CENTER AURA FEATURE SHOWCASE */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-24"
         >
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
-              How SkillGap works
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#101828] sm:text-4xl">
-              Three steps from a job post to real, reviewable proof.
-            </h2>
-            <p className="mt-3 text-base text-[#52525B]">
-              No bloated courses. No 40-hour playlists. Just the exact gaps
-              standing between your current skills and the role you want.
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+                  <Sparkles className="h-3 w-3" />
+                  Features
+                </span>
+                <span className="text-xs font-medium text-[#52525B]">
+                  Built for real hiring bars
+                </span>
+              </div>
+
+              <h2 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-[#101828] sm:text-4xl lg:text-[2.6rem]">
+                <span className="text-[#0F766E]">Real Proof-of-Work</span>{" "}
+                for Every Engineer
+              </h2>
+
+              <p className="mt-3 text-sm leading-relaxed text-[#52525B] sm:text-base">
+                Paste a real job post. SkillGap reads your actual background,
+                points out what is missing, and builds a focused one-week plan
+                you can ship.
+              </p>
+            </div>
+
+            <Link
+              href={primaryHref}
+              className="group inline-flex items-center gap-3 rounded-full bg-[#101828] py-2 pr-2 pl-5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E293B]"
+            >
+              See the Studio
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {WORKFLOW_STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold tracking-wider text-[#C2410C]">
-                      STEP {item.step}
-                    </span>
-                    <span className="rounded-full bg-[#FAF9F6] px-2.5 py-0.5 text-[11px] font-medium text-[#52525B]">
-                      {item.meta}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-lg font-bold text-[#101828]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
-                    {item.description}
-                  </p>
+          {/* Center Glowing Portrait + Left/Right Floating Feature Cards */}
+          <div className="relative mt-14 grid items-center gap-8 lg:grid-cols-12">
+            {/* Left Floating Feature Card */}
+            <div className="lg:col-span-4">
+              <div className="relative rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 shadow-[0_14px_36px_-22px_rgba(16,24,40,0.16)]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E]">
+                  <Target className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <h3 className="mt-4 text-base font-bold text-[#101828]">
+                  Skill Diff Engine
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#52525B] sm:text-sm">
+                  Reads your resume or GitHub against a target JD and flags the
+                  exact missing skills holding back callbacks.
+                </p>
+
+                {/* Desktop Connector Arrow pointing right */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 -right-8 hidden h-px w-8 bg-gradient-to-r from-[#0F766E]/40 to-[#0F766E] lg:block"
+                >
+                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#0F766E]" />
                 </div>
               </div>
-            ))}
+            </div>
+
+            {/* Center Portrait with Glowing Teal/Cyan Aura Ring */}
+            <div className="relative mx-auto flex w-full max-w-[280px] items-center justify-center lg:col-span-4">
+              {/* Outer Glowing Aura Ring */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-5 rounded-full bg-[radial-gradient(circle,rgba(20,184,166,0.38)_0%,rgba(56,189,248,0.22)_50%,rgba(250,249,246,0)_74%)] blur-xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-2 rounded-[36px] border border-[#0F766E]/25 bg-gradient-to-tr from-[#0F766E]/15 via-[#2DD4BF]/25 to-[#38BDF8]/15"
+              />
+
+              <div className="relative overflow-hidden rounded-[28px] border-2 border-[#FFFFFF] bg-[#FFFFFF] shadow-[0_24px_48px_-20px_rgba(15,118,110,0.28)]">
+                <Image
+                  src="/images/avatar-builder-2.jpg"
+                  alt="Engineer reviewing 7-day skill diff plan"
+                  width={340}
+                  height={420}
+                  className="aspect-[3/3.6] w-full object-cover object-top"
+                />
+
+                {/* Top-left subtle studio label */}
+                <div className="absolute top-3 left-3 rounded-full bg-[#101828]/75 px-2.5 py-1 text-[10px] font-semibold text-[#FFFFFF] backdrop-blur-sm">
+                  Live Diff Session
+                </div>
+
+                {/* Bottom center live indicator pill */}
+                <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF]/95 px-3 py-1 shadow-sm backdrop-blur-xs">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#C2410C]" />
+                  <span className="text-[10px] font-bold text-[#101828]">
+                    3 Gaps → 1 Repo
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Floating Feature Card */}
+            <div className="lg:col-span-4">
+              <div className="relative rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 shadow-[0_14px_36px_-22px_rgba(16,24,40,0.16)]">
+                {/* Desktop Connector Arrow pointing right */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 -left-8 hidden h-px w-8 bg-gradient-to-r from-[#0F766E] to-[#0F766E]/40 lg:block"
+                >
+                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#0F766E]" />
+                </div>
+
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E]">
+                  <FolderGit2 className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <h3 className="mt-4 text-base font-bold text-[#101828]">
+                  Instant Build Plan
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#52525B] sm:text-sm">
+                  Clear daily milestones from Day 1 to Day 7. Finish the week
+                  and your gaps flip to Proven automatically.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* SECTION 3: LIVE WORKSPACE SHOWCASE */}
+        {/* SECTION 2 (REFERENCE STYLE): SPLIT "FROM JOB POST TO CLEAR PROOF" */}
         <section
           id="workspace"
-          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-24"
         >
-          <div className="rounded-3xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 sm:p-10">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-6">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
-                  Inside the studio
-                </p>
-                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#101828] sm:text-3xl">
-                  Built like an engineering workspace, not a chatbot.
-                </h2>
+          <div className="grid items-center gap-12 lg:grid-cols-12">
+            {/* Left Copy & 3 Icon Rows */}
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Readiness Intelligence
+                </span>
+                <span className="text-xs font-medium text-[#52525B]">
+                  Built for real hiring
+                </span>
               </div>
-              <Link
-                href={primaryHref}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#101828] px-4 py-2 text-xs font-semibold text-[#FAF9F6] transition-colors hover:bg-[#1F2937]"
-              >
-                Try it with your own JD
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
 
-            <div className="mt-8 grid gap-6 lg:grid-cols-12">
-              {/* Left: Skill Diff Matrix */}
-              <div className="space-y-4 lg:col-span-7">
-                <div className="rounded-2xl border border-[#E4E4E7] bg-[#FAF9F6] p-5">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-[#0F766E]">
-                      <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
-                      Already in your corner
-                    </span>
-                    <span className="text-xs font-semibold text-[#0F766E]">
-                      4 matched
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "React & Next.js",
-                      "TypeScript",
-                      "SQL Fundamentals",
-                      "REST APIs",
-                    ].map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-lg border border-[#0F766E]/20 bg-[#F0FDFA] px-2.5 py-1 text-xs font-medium text-[#0F766E]"
-                      >
-                        {skill}
+              <h2 className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-[#101828] sm:text-4xl">
+                From Job Post <br className="hidden sm:inline" />
+                to <span className="text-[#0F766E]">Clear Proof</span>
+              </h2>
+
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#52525B] sm:text-base">
+                After every JD scan, you get a clean breakdown of what you
+                already match and what needs proof. Build one focused project
+                and track every closed gap with real numbers.
+              </p>
+
+              <div className="mt-7 space-y-4">
+                {INSIGHT_ROWS.map((row) => {
+                  const Icon = row.icon;
+                  return (
+                    <div key={row.title} className="flex items-start gap-3.5">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#0F766E]/15 bg-[#F0FDFA] text-[#0F766E]">
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
                       </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-[#E4E4E7] bg-[#FAF9F6] p-5">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-[#C2410C]">
-                      <Target className="h-4 w-4" strokeWidth={1.75} />
-                      Gaps turned into your 7-day build
-                    </span>
-                    <span className="text-xs font-semibold text-[#C2410C]">
-                      3 prioritized
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {[
-                      {
-                        name: "PostgreSQL RLS Policies",
-                        level: "CRITICAL",
-                        note: "Required for multi-tenant isolation in the JD",
-                      },
-                      {
-                        name: "Structured LLM Validation (Zod)",
-                        level: "CRITICAL",
-                        note: "Needed for reliable production AI endpoints",
-                      },
-                      {
-                        name: "Automated CI Pre-Flight Checks",
-                        level: "IMPORTANT",
-                        note: "Shows senior engineering discipline on GitHub",
-                      },
-                    ].map((gap) => (
-                      <div
-                        key={gap.name}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C2410C]/15 bg-[#FFFFFF] px-3.5 py-2.5"
-                      >
-                        <div>
-                          <p className="text-xs font-semibold text-[#101828]">
-                            {gap.name}
-                          </p>
-                          <p className="text-[11px] text-[#52525B]">
-                            {gap.note}
-                          </p>
-                        </div>
-                        <span className="rounded-md bg-[#FFF7ED] px-2 py-0.5 text-[10px] font-bold text-[#C2410C]">
-                          {gap.level}
-                        </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#101828]">
+                          {row.title}
+                        </h3>
+                        <p className="mt-0.5 text-xs leading-relaxed text-[#52525B] sm:text-sm">
+                          {row.detail}
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* Right: 7-Day Sprint Checklist Preview */}
-              <div className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#101828] p-6 text-[#FAF9F6] lg:col-span-5">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FAF9F6]/60">
-                      7-Day Sprint Board
-                    </span>
-                    <span className="rounded-full bg-[#C2410C] px-2.5 py-0.5 text-[11px] font-semibold text-[#FAF9F6]">
-                      4 / 7 Done
-                    </span>
-                  </div>
-                  <h3 className="mt-2 text-lg font-bold">
-                    Multi-Tenant Audit Log API
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#FAF9F6]/70">
-                    Every checked day saves to PostgreSQL. Complete Day 7 to
-                    automatically mark linked gaps as Proven.
-                  </p>
+              <div className="mt-8">
+                <Link
+                  href={primaryHref}
+                  className="group inline-flex items-center gap-3 rounded-full bg-[#101828] py-2 pr-2 pl-5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E293B]"
+                >
+                  Try with Your Own JD
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </div>
+            </div>
 
-                  <div className="mt-5 space-y-2.5">
-                    {[
-                      { day: "Day 01", task: "Schema + RLS tenant policies", done: true },
-                      { day: "Day 02", task: "Auth middleware & JWT claims", done: true },
-                      { day: "Day 03", task: "Strict Zod payload schemas", done: true },
-                      { day: "Day 04", task: "Rate-limited ingestion route", done: true },
-                      { day: "Day 05", task: "Integration tests & edge cases", done: false },
-                    ].map((row) => (
-                      <div
-                        key={row.day}
-                        className="flex items-center gap-3 rounded-xl bg-[#FFFFFF]/5 px-3 py-2 text-xs"
-                      >
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${
-                            row.done
-                              ? "bg-[#0F766E] text-[#FAF9F6]"
-                              : "border border-[#FAF9F6]/25"
-                          }`}
-                        >
-                          {row.done && <Check className="h-3 w-3" strokeWidth={2.5} />}
-                        </span>
-                        <span className="font-semibold text-[#FAF9F6]/60">
-                          {row.day}
-                        </span>
-                        <span
-                          className={
-                            row.done
-                              ? "text-[#FAF9F6]/60 line-through"
-                              : "text-[#FAF9F6]"
-                          }
-                        >
-                          {row.task}
-                        </span>
+            {/* Right Studio Portrait + 2 Floating White Metric Cards */}
+            <div className="lg:col-span-6">
+              <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-gradient-to-b from-[#D5F3F1] via-[#E6F7F6] to-[#FFFFFF] p-3 shadow-[0_24px_60px_-28px_rgba(15,118,110,0.22)]">
+                <div className="relative overflow-hidden rounded-[24px]">
+                  <Image
+                    src="/images/insights-engineer.jpg"
+                    alt="Software engineer smiling after closing skill gaps"
+                    width={640}
+                    height={680}
+                    className="aspect-[4/4.2] w-full object-cover object-top"
+                  />
+
+                  {/* Subtle teal bottom tint for card legibility */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0F766E]/45 via-[#0F766E]/10 to-transparent"
+                  />
+
+                  {/* Two Floating Crisp White Stat Cards (Matching Reference) */}
+                  <div className="absolute right-4 bottom-4 left-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl border border-[#FFFFFF]/80 bg-[#FFFFFF]/95 p-4 shadow-md backdrop-blur-sm">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
+                        Sprint Length
                       </div>
-                    ))}
-                  </div>
-                </div>
+                      <p className="mt-1.5 text-2xl font-bold tracking-tight text-[#101828]">
+                        7 Days
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-medium text-[#0F766E]">
+                        3 critical gaps closed
+                      </p>
+                    </div>
 
-                <div className="mt-6 border-t border-[#FAF9F6]/10 pt-4 text-xs text-[#FAF9F6]/70">
-                  Includes 5 interview defense questions + docked mentor drawer.
+                    <div className="rounded-2xl border border-[#FFFFFF]/80 bg-[#FFFFFF]/95 p-4 shadow-md backdrop-blur-sm">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
+                        <TrendingUp className="h-3.5 w-3.5 text-[#0F766E]" />
+                        Avg Match Lift
+                      </div>
+                      <p className="mt-1.5 text-2xl font-bold tracking-tight text-[#101828]">
+                        +48%
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-medium text-[#0F766E]">
+                        38% → 86% verified
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 4: WHO IT'S FOR */}
-        <section
-          id="who-its-for"
-          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
-        >
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
-              Who uses SkillGap
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#101828]">
-              Made for people who would rather ship than talk.
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {AUDIENCE_CARDS.map((card) => (
-              <div
-                key={card.role}
-                className="rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6"
-              >
-                <p className="text-xs font-semibold text-[#0F766E]">
-                  {card.role}
-                </p>
-                <h3 className="mt-2 text-lg font-bold tracking-tight text-[#101828]">
-                  {card.headline}
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
-                  {card.detail}
-                </p>
-              </div>
-            ))}
-          </div>
+        {/* SECTION 3 (REFERENCE STYLE): WIDE CINEMATIC SHOWCASE BANNER */}
+        <section className="py-6 lg:py-10">
+          <ShowcaseVideoBanner primaryHref={primaryHref} />
         </section>
+
+        {/* SECTION 4 (REFERENCE STYLE): WHY ENGINEERS CHOOSE SKILLGAP (INTERACTIVE 01-04) */}
+        <WhyChooseSkillGapSection primaryHref={primaryHref} />
 
         {/* SECTION 5: HONEST FAQ */}
         <section
@@ -596,7 +507,7 @@ export default async function LandingPage() {
         >
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
                 Common questions
               </p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#101828]">
