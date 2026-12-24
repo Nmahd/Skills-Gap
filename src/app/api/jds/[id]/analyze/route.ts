@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
-import { openRouterStructured, wrapUntrustedData } from "@/lib/openrouter";
+import { geminiStructured, wrapUntrustedData } from "@/lib/gemini";
 import { gapAnalysisAiSchema } from "@/lib/validators";
 import { clampScore } from "@/lib/utils";
 
@@ -137,11 +137,10 @@ export async function POST(
   const jd = jdRes.data;
 
   try {
-    const aiResult = await openRouterStructured({
+    const aiResult = await geminiStructured({
       schemaName: "skill_gap_analysis",
       jsonSchema: GAP_ANALYSIS_JSON_SCHEMA,
       zodSchema: gapAnalysisAiSchema,
-      temperature: 0.2,
       maxTokens: 1600,
       messages: [
         {

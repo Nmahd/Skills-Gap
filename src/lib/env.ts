@@ -29,21 +29,7 @@ export function getServerEnv() {
 
   return {
     ...getPublicEnv(),
-    openRouterApiKey: requireEnv(
-      "OPENROUTER_API_KEY",
-      process.env.OPENROUTER_API_KEY
-    ),
-    openRouterBaseUrl: requireEnv(
-      "OPENROUTER_BASE_URL",
-      process.env.OPENROUTER_BASE_URL
-    ),
-    openRouterModel: requireEnv(
-      "OPENROUTER_MODEL",
-      process.env.OPENROUTER_MODEL
-    ),
-    openRouterAppTitle: requireEnv(
-      "OPENROUTER_APP_TITLE",
-      process.env.OPENROUTER_APP_TITLE
-    ),
+    geminiApiKey: requireEnv("GEMINI_API_KEY", process.env.GEMINI_API_KEY),
+    geminiModel: requireEnv("GEMINI_MODEL", process.env.GEMINI_MODEL),
   };
 }

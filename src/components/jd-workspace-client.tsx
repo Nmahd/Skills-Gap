@@ -780,7 +780,7 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
         </div>
       </div>
 
-      {/* Collapsible Context-Aware OpenRouter Mentor Drawer */}
+      {/* Collapsible Context-Aware Gemini Mentor Drawer */}
       <MentorDrawer
         jdId={jdId}
         open={drawerOpen}

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
-import { openRouterStructured, wrapUntrustedData } from "@/lib/openrouter";
+import { geminiStructured, wrapUntrustedData } from "@/lib/gemini";
 import {
   generateProjectRequestSchema,
   projectBlueprintAiSchema,
@@ -127,11 +127,10 @@ export async function POST(request: NextRequest) {
     .join("\n");
 
   try {
-    const blueprint = await openRouterStructured({
+    const blueprint = await geminiStructured({
       schemaName: "portfolio_project_blueprint",
       jsonSchema: PROJECT_BLUEPRINT_JSON_SCHEMA,
       zodSchema: projectBlueprintAiSchema,
-      temperature: 0.3,
       maxTokens: 2400,
       messages: [
         {

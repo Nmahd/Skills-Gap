@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
 import {
-  openRouterChat,
+  geminiChat,
   wrapUntrustedData,
-  type OpenRouterMessage,
-} from "@/lib/openrouter";
+  type GeminiMessage,
+} from "@/lib/gemini";
 import { chatRequestSchema } from "@/lib/validators";
 
 export const maxDuration = 60;
@@ -169,19 +169,18 @@ export async function POST(request: NextRequest) {
 
   const recentHistory = [...(historyRes.data ?? [])]
     .reverse()
-    .map<OpenRouterMessage>((m) => ({
+    .map<GeminiMessage>((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       content: m.content,
     }));
 
   try {
-    const reply = await openRouterChat({
+    const reply = await geminiChat({
       messages: [
         { role: "system", content: systemPrompt },
         ...recentHistory,
         { role: "user", content: message },
       ],
-      temperature: 0.4,
       maxTokens: 600,
     });
 

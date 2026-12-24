@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { openRouterChat, type OpenRouterMessage } from "@/lib/openrouter";
+import { geminiChat, type GeminiMessage } from "@/lib/gemini";
 
 export const maxDuration = 20;
 
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const messages: OpenRouterMessage[] = [
+  const messages: GeminiMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
     ...parsed.data.history.map((m) => ({
       role: m.role,
@@ -136,9 +136,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const reply = await Promise.race([
-      openRouterChat({
+      geminiChat({
         messages,
-        temperature: 0.35,
         maxTokens: 240,
       }),
       new Promise<never>((_, reject) =>
