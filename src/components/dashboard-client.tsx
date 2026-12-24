@@ -13,6 +13,8 @@ import {
   Loader2,
   FileText,
   Layers,
+  Check,
+  Lock,
 } from "lucide-react";
 import { formatRelativeDate } from "@/lib/utils";
 
@@ -201,27 +203,136 @@ export function DashboardClient() {
           </Link>
           <button
             type="button"
+            disabled={!loading && skillsCount === 0}
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#111827] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1F2937]"
+            title={
+              skillsCount === 0
+                ? "Complete Step 1 (add at least 1 skill) first"
+                : "Analyze New Job Description"
+            }
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#111827] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            {!loading && skillsCount === 0 ? (
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
+            ) : (
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+            )}
             Analyze New JD
           </button>
         </div>
       </div>
 
-      {/* Empty Skill Guard Banner */}
-      {!loading && !error && skillsCount === 0 && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C2410C]/25 bg-[#FFF7ED] px-4 py-3 text-sm text-[#C2410C]">
-          <span>
-            Your Skill Inventory is empty. Add at least 3 current skills so Gap
-            Analysis can compute an accurate match score.
-          </span>
+      {/* Strict 1 -> 2 -> 3 Studio Progress Stepper */}
+      {!loading && !error && (
+        <div className="mt-6 grid gap-3 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] p-3 md:grid-cols-3">
+          {/* Step 1 */}
           <Link
             href="/skills"
-            className="rounded-md bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]"
+            className={
+              skillsCount > 0
+                ? "flex items-center gap-3 rounded-lg bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F766E]"
+                : "flex items-center gap-3 rounded-lg bg-[#FFF7ED] px-3.5 py-2.5 text-xs text-[#C2410C] ring-1 ring-[#C2410C]/30"
+            }
           >
-            Add Skills First
+            <span
+              className={
+                skillsCount > 0
+                  ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF]"
+                  : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C2410C] font-semibold text-[#FFFFFF]"
+              }
+            >
+              {skillsCount > 0 ? <Check className="h-3.5 w-3.5" /> : "1"}
+            </span>
+            <div>
+              <p className="font-semibold">Step 1 · Profile & Skills</p>
+              <p className="opacity-80">
+                {skillsCount > 0
+                  ? `${skillsCount} baseline skills ready`
+                  : "Required first — add or upload PDF"}
+              </p>
+            </div>
+          </Link>
+
+          {/* Step 2 */}
+          <button
+            type="button"
+            disabled={skillsCount === 0}
+            onClick={() => setModalOpen(true)}
+            className={
+              analyzedJds.length > 0
+                ? "flex items-center gap-3 rounded-lg bg-[#F0FDFA] px-3.5 py-2.5 text-left text-xs text-[#0F766E]"
+                : skillsCount > 0
+                ? "flex items-center gap-3 rounded-lg bg-[#EFF6FF] px-3.5 py-2.5 text-left text-xs text-[#1D4ED8] ring-1 ring-[#1D4ED8]/25"
+                : "flex cursor-not-allowed items-center gap-3 rounded-lg bg-[#FAF9F6] px-3.5 py-2.5 text-left text-xs text-[#52525B] opacity-60"
+            }
+          >
+            <span
+              className={
+                analyzedJds.length > 0
+                  ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF]"
+                  : skillsCount > 0
+                  ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1D4ED8] font-semibold text-[#FFFFFF]"
+                  : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FFFFFF]"
+              }
+            >
+              {analyzedJds.length > 0 ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : skillsCount === 0 ? (
+                <Lock className="h-3 w-3" />
+              ) : (
+                "2"
+              )}
+            </span>
+            <div>
+              <p className="font-semibold">Step 2 · Analyze Target JD</p>
+              <p className="opacity-80">
+                {analyzedJds.length > 0
+                  ? `${analyzedJds.length} role${analyzedJds.length === 1 ? "" : "s"} analyzed`
+                  : skillsCount > 0
+                  ? "Paste a JD to spot missing gaps"
+                  : "Complete Step 1 to unlock"}
+              </p>
+            </div>
+          </button>
+
+          {/* Step 3 */}
+          <Link
+            href={activeProjects.length > 0 ? "/projects" : "/dashboard"}
+            className={
+              sprintPct === 100 && activeProjects.length > 0
+                ? "flex items-center gap-3 rounded-lg bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F766E]"
+                : analyzedJds.length > 0
+                ? "flex items-center gap-3 rounded-lg bg-[#EFF6FF] px-3.5 py-2.5 text-xs text-[#1D4ED8]"
+                : "pointer-events-none flex items-center gap-3 rounded-lg bg-[#FAF9F6] px-3.5 py-2.5 text-xs text-[#52525B] opacity-60"
+            }
+          >
+            <span
+              className={
+                sprintPct === 100 && activeProjects.length > 0
+                  ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF]"
+                  : analyzedJds.length > 0
+                  ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1D4ED8] font-semibold text-[#FFFFFF]"
+                  : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FFFFFF]"
+              }
+            >
+              {sprintPct === 100 && activeProjects.length > 0 ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : analyzedJds.length === 0 ? (
+                <Lock className="h-3 w-3" />
+              ) : (
+                "3"
+              )}
+            </span>
+            <div>
+              <p className="font-semibold">Step 3 · Ship 7-Day Proof</p>
+              <p className="opacity-80">
+                {activeProjects.length > 0
+                  ? `${totalCompletedDays}/${totalSprintDays} sprint days shipped`
+                  : analyzedJds.length > 0
+                  ? "Open a JD to generate sprint"
+                  : "Complete Step 2 to unlock"}
+              </p>
+            </div>
           </Link>
         </div>
       )}

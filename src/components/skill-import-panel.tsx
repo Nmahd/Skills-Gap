@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import {
   SKILL_CATEGORIES,
+  type EducationItem,
+  type ExperienceItem,
   type SkillCategory,
 } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -21,13 +23,18 @@ export interface ExtractedSkillDraft {
   proficiency: number;
 }
 
+export interface FullExtractionResult {
+  skills: ExtractedSkillDraft[];
+  suggested_full_name: string;
+  suggested_current_role: string;
+  resume_summary: string;
+  education: EducationItem[];
+  experience: ExperienceItem[];
+}
+
 interface SkillImportPanelProps {
   mode: "onboarding" | "skills";
-  onExtracted?: (result: {
-    skills: ExtractedSkillDraft[];
-    suggested_full_name: string;
-    suggested_current_role: string;
-  }) => void;
+  onExtracted?: (result: FullExtractionResult) => void;
   onBulkSaved?: () => void;
 }
 
@@ -110,22 +117,25 @@ export function SkillImportPanel({
           fileInputRef.current.value = "";
         }
         setNotice(
-          `Extracted and added ${added} new skill${
-            added === 1 ? "" : "s"
-          } to your inventory${
+          `Imported ${added} new skill${added === 1 ? "" : "s"}${
             skipped > 0 ? ` (${skipped} already existed)` : ""
-          }.`
+          } and updated your Education & Experience profile.`
         );
         onBulkSaved?.();
       } else {
         setDraftSkills(extracted);
         setNotice(
-          `Extracted ${extracted.length} skills. Review below, then click "Enter Studio" to save them.`
+          `Extracted ${extracted.length} skills, ${
+            (data.education ?? []).length
+          } education, and ${(data.experience ?? []).length} experience items.`
         );
         onExtracted?.({
           skills: extracted,
           suggested_full_name: data.suggested_full_name ?? "",
           suggested_current_role: data.suggested_current_role ?? "",
+          resume_summary: data.resume_summary ?? "",
+          education: data.education ?? [],
+          experience: data.experience ?? [],
         });
       }
     } catch (err) {
@@ -145,6 +155,9 @@ export function SkillImportPanel({
         skills: next,
         suggested_full_name: "",
         suggested_current_role: "",
+        resume_summary: "",
+        education: [],
+        experience: [],
       });
     }
   }
@@ -159,6 +172,9 @@ export function SkillImportPanel({
         skills: next,
         suggested_full_name: "",
         suggested_current_role: "",
+        resume_summary: "",
+        education: [],
+        experience: [],
       });
     }
   }
@@ -173,6 +189,9 @@ export function SkillImportPanel({
         skills: next,
         suggested_full_name: "",
         suggested_current_role: "",
+        resume_summary: "",
+        education: [],
+        experience: [],
       });
     }
   }

@@ -118,12 +118,28 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const id = new URL(request.url).searchParams.get("id");
+  const params = new URL(request.url).searchParams;
+  const clearAll = params.get("all") === "true";
+  const id = params.get("id");
+
+  const supabase = await createClient();
+
+  if (clearAll) {
+    const { error } = await supabase
+      .from("user_skills")
+      .delete()
+      .eq("user_id", user.id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ deleted: true, clearedAll: true });
+  }
+
   if (!id) {
     return NextResponse.json({ error: "Missing skill id" }, { status: 400 });
   }
 
-  const supabase = await createClient();
   const { error } = await supabase
     .from("user_skills")
     .delete()

@@ -22,6 +22,19 @@ export type GapStatus = "missing" | "in_progress" | "proven";
 
 export type ExperienceLevel = "student" | "junior" | "mid" | "senior" | "lead";
 
+export interface EducationItem {
+  degree: string;
+  institution: string;
+  year: string;
+}
+
+export interface ExperienceItem {
+  role: string;
+  company: string;
+  duration: string;
+  highlight: string;
+}
+
 export interface UserProfile {
   user_id: string;
   full_name: string;
@@ -29,6 +42,9 @@ export interface UserProfile {
   target_role: string;
   experience_level: ExperienceLevel;
   linkedin_url: string | null;
+  resume_summary: string | null;
+  education: EducationItem[];
+  experience: ExperienceItem[];
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;

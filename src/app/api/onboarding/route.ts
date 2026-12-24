@@ -65,6 +65,9 @@ export async function POST(request: NextRequest) {
         target_role: parsed.data.target_role,
         experience_level: parsed.data.experience_level,
         linkedin_url: linkedinUrl,
+        resume_summary: parsed.data.resume_summary?.trim() || null,
+        education: parsed.data.education ?? [],
+        experience: parsed.data.experience ?? [],
         onboarding_completed: true,
       },
       { onConflict: "user_id" }

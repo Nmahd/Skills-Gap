@@ -114,6 +114,19 @@ export const bulkSkillsSaveSchema = z.object({
   skills: z.array(extractedSkillItemSchema).min(1).max(60),
 });
 
+export const educationItemSchema = z.object({
+  degree: z.string().trim().min(1).max(160),
+  institution: z.string().trim().max(160).default(""),
+  year: z.string().trim().max(40).default(""),
+});
+
+export const experienceItemSchema = z.object({
+  role: z.string().trim().min(1).max(140),
+  company: z.string().trim().max(140).default(""),
+  duration: z.string().trim().max(80).default(""),
+  highlight: z.string().trim().max(320).default(""),
+});
+
 export const onboardingProfileSchema = z.object({
   full_name: z
     .string()
@@ -132,12 +145,18 @@ export const onboardingProfileSchema = z.object({
     .max(120, "Target role is too long"),
   experience_level: experienceLevelSchema.default("mid"),
   linkedin_url: safeHttpUrlSchema.nullable().optional(),
+  resume_summary: z.string().trim().max(800).nullable().optional(),
+  education: z.array(educationItemSchema).max(10).optional(),
+  experience: z.array(experienceItemSchema).max(12).optional(),
   skills: z.array(extractedSkillItemSchema).max(60).optional(),
 });
 
 export const extractedSkillsAiSchema = z.object({
   suggested_full_name: z.string().max(100).optional().default(""),
   suggested_current_role: z.string().max(120).optional().default(""),
+  resume_summary: z.string().max(800).optional().default(""),
+  education: z.array(educationItemSchema).max(8).optional().default([]),
+  experience: z.array(experienceItemSchema).max(10).optional().default([]),
   skills: z.array(extractedSkillItemSchema).max(40),
 });
 

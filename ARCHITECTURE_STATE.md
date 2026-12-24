@@ -25,5 +25,6 @@ Validated strictly in `src/lib/env.ts`:
 6. `chat_messages` (persistent context-aware history per `jd_id`)
 
 ## Latest Updates
+- **2026-12-24:** Upgraded to holistic Career Profile (`003_profile_education_experience.sql` adding `education`, `experience`, `resume_summary`), strict 3-step wizards on `/onboarding` & `/dashboard`, UX-friendly **My Profile & Skills** with safe 2-click **Clear All**, anti-abuse multilingual/scope-locked chatbots, and 2–4s throughput-sorted OpenRouter client.
 - **2026-12-24:** Added `/onboarding` flow (`user_profiles` table + RLS), Resume/LinkedIn auto-skill extraction (`/api/skills/extract`, `/api/skills/bulk`, `unpdf` + `mammoth`), switched OpenRouter to `openrouter/free`, and unified typography to single `Geist` font.
 - **2026-12-24:** Initial greenfield build completed — Next.js 16 scaffold, live Supabase migration applied with 6 RLS tables, Email + Google OAuth, 6 protected API routes, and full Editorial Career Studio UI.
