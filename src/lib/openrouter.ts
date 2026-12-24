@@ -26,8 +26,16 @@ function extractJsonString(raw: string): string {
 }
 
 async function callOpenRouterOnce(
-  payload: Record<string, unknown>
-): Promise<{ content: string | null; model?: string; finishReason?: string }> {
+  payload: Record<string, unknown>,
+  reasoningConfig: { enabled: false } | { effort: "low" }
+): Promise<{
+  ok: boolean;
+  status: number;
+  content: string | null;
+  errorText: string;
+  model?: string;
+  finishReason?: string;
+}> {
   if (typeof window !== "undefined") {
     throw new Error("OpenRouter client must only run on the server.");
   }
@@ -35,27 +43,46 @@ async function callOpenRouterOnce(
   const env = getServerEnv();
   const endpoint = `${env.openRouterBaseUrl.replace(/\/+$/, "")}/chat/completions`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.openRouterApiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": env.appUrl,
-      "X-Title": env.openRouterAppTitle,
-    },
-    body: JSON.stringify({
-      model: env.openRouterModel,
-      reasoning: { effort: "low" },
-      ...payload,
-    }),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.openRouterApiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": env.appUrl,
+        "X-Title": env.openRouterAppTitle,
+      },
+      body: JSON.stringify({
+        model: env.openRouterModel,
+        provider: { sort: "throughput" },
+        reasoning: reasoningConfig,
+        ...payload,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(22000),
+    });
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error &&
+      (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new Error(
+      isTimeout
+        ? "AI model took too long to respond. Please click retry."
+        : err instanceof Error
+        ? err.message
+        : "Network error contacting OpenRouter."
+    );
+  }
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "");
-    throw new Error(
-      `OpenRouter request failed (${response.status}): ${errorBody.slice(0, 300)}`
-    );
+    return {
+      ok: false,
+      status: response.status,
+      content: null,
+      errorText: errorBody.slice(0, 300),
+    };
   }
 
   const data = (await response.json()) as {
@@ -68,7 +95,13 @@ async function callOpenRouterOnce(
   };
 
   if (data.error?.message) {
-    throw new Error(`OpenRouter API error: ${data.error.message}`);
+    return {
+      ok: false,
+      status: 502,
+      content: null,
+      errorText: data.error.message,
+      model: data.model,
+    };
   }
 
   const choice = data.choices?.[0];
@@ -79,30 +112,44 @@ async function callOpenRouterOnce(
       : null;
 
   return {
+    ok: true,
+    status: response.status,
     content,
+    errorText: "",
     model: data.model,
     finishReason: choice?.finish_reason,
   };
 }
 
 async function callOpenRouter(payload: Record<string, unknown>): Promise<string> {
-  let lastResult: {
-    content: string | null;
-    model?: string;
-    finishReason?: string;
-  } = { content: null };
+  // Fast path: disable reasoning for 2-4s latency on free tier
+  const first = await callOpenRouterOnce(payload, { enabled: false });
+  if (first.ok && first.content) {
+    return first.content;
+  }
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    lastResult = await callOpenRouterOnce(payload);
-    if (lastResult.content) {
-      return lastResult.content;
+  // If the routed endpoint mandates reasoning or returned empty, retry once with low reasoning effort
+  const shouldRetryWithLowReasoning =
+    (first.status === 400 &&
+      first.errorText.toLowerCase().includes("reasoning")) ||
+    (first.ok && !first.content);
+
+  if (shouldRetryWithLowReasoning) {
+    const second = await callOpenRouterOnce(payload, { effort: "low" });
+    if (second.ok && second.content) {
+      return second.content;
     }
+    throw new Error(
+      second.ok
+        ? `OpenRouter returned an empty response (model: ${
+            second.model ?? "unknown"
+          }, finish_reason: ${second.finishReason ?? "unknown"}). Please retry.`
+        : `OpenRouter request failed (${second.status}): ${second.errorText}`
+    );
   }
 
   throw new Error(
-    `OpenRouter returned an empty response (model: ${
-      lastResult.model ?? "unknown"
-    }, finish_reason: ${lastResult.finishReason ?? "unknown"}). Please retry.`
+    `OpenRouter request failed (${first.status}): ${first.errorText}`
   );
 }
 
@@ -113,7 +160,7 @@ function parseAndValidate<T>(raw: string, zodSchema: z.ZodType<T>): T {
     parsed = JSON.parse(jsonText);
   } catch (err) {
     throw new Error(
-      `Failed to parse structured JSON from OpenRouter: ${
+      `Failed to parse JSON from AI response: ${
         err instanceof Error ? err.message : "Invalid JSON"
       }`
     );
@@ -122,7 +169,7 @@ function parseAndValidate<T>(raw: string, zodSchema: z.ZodType<T>): T {
   const validated = zodSchema.safeParse(parsed);
   if (!validated.success) {
     throw new Error(
-      `Structured AI response failed schema validation: ${validated.error.issues
+      `AI response failed schema validation: ${validated.error.issues
         .map((i) => `${i.path.join(".")}: ${i.message}`)
         .join("; ")}`
     );
@@ -139,44 +186,26 @@ export async function openRouterStructured<T>(options: {
   temperature?: number;
   maxTokens?: number;
 }): Promise<T> {
-  const maxTokens = options.maxTokens ?? 4096;
+  const maxTokens = options.maxTokens ?? 1800;
   const temperature = options.temperature ?? 0.2;
 
-  // Attempt 1: Native OpenRouter strict json_schema
-  try {
-    const raw = await callOpenRouter({
-      messages: options.messages,
-      temperature,
-      max_tokens: maxTokens,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: options.schemaName,
-          strict: true,
-          schema: options.jsonSchema,
-        },
-      },
-    });
-    return parseAndValidate(raw, options.zodSchema);
-  } catch {
-    // Attempt 2: Prompt-enforced raw JSON (works across every free-tier model even when provider rejects strict json_schema)
-    const schemaInstruction = `CRITICAL OUTPUT FORMAT: Respond with ONLY a single valid JSON object (no markdown fences, no commentary) conforming strictly to this JSON Schema:\n${JSON.stringify(
-      options.jsonSchema
-    )}`;
+  const schemaInstruction = `OUTPUT RULE: Return ONLY one valid raw JSON object (no markdown fences, no prose) matching this exact JSON Schema:\n${JSON.stringify(
+    options.jsonSchema
+  )}`;
 
-    const augmentedMessages: OpenRouterMessage[] = [
-      { role: "system", content: schemaInstruction },
-      ...options.messages,
-    ];
+  const messages: OpenRouterMessage[] = [
+    { role: "system", content: schemaInstruction },
+    ...options.messages,
+  ];
 
-    const rawFallback = await callOpenRouter({
-      messages: augmentedMessages,
-      temperature,
-      max_tokens: maxTokens,
-    });
+  // Single fast throughput-sorted call + server-side Zod validation
+  const raw = await callOpenRouter({
+    messages,
+    temperature,
+    max_tokens: maxTokens,
+  });
 
-    return parseAndValidate(rawFallback, options.zodSchema);
-  }
+  return parseAndValidate(raw, options.zodSchema);
 }
 
 export async function openRouterChat(options: {
@@ -187,6 +216,6 @@ export async function openRouterChat(options: {
   return callOpenRouter({
     messages: options.messages,
     temperature: options.temperature ?? 0.4,
-    max_tokens: options.maxTokens ?? 1200,
+    max_tokens: options.maxTokens ?? 600,
   });
 }

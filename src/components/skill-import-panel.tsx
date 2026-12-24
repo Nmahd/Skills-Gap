@@ -53,8 +53,12 @@ export function SkillImportPanel({
       setError("Select a Resume or LinkedIn PDF/DOCX/TXT file first.");
       return;
     }
-    if (tab === "paste" && rawText.trim().length < 30) {
-      setError("Paste at least 30 characters of your LinkedIn profile or resume.");
+    const trimmedPaste = rawText.trim();
+    const looksLikeUrl = /^https?:\/\/\S+$/i.test(trimmedPaste);
+    if (tab === "paste" && !looksLikeUrl && trimmedPaste.length < 30) {
+      setError(
+        "Enter a valid GitHub/portfolio URL (https://...) or paste at least 30 characters of profile text."
+      );
       return;
     }
 

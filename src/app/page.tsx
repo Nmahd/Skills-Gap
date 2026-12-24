@@ -16,6 +16,7 @@ import {
   LandingFaqAccordion,
   LandingNav,
 } from "@/components/landing-interactions";
+import { LandingChatbot } from "@/components/landing-chatbot";
 
 const BENTO_PILLARS = [
   {
@@ -646,6 +647,8 @@ export default async function LandingPage() {
           </p>
         </div>
       </footer>
+
+      <LandingChatbot />
     </div>
   );
 }

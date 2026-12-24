@@ -13,8 +13,6 @@ import {
   Loader2,
   FileText,
   Layers,
-  Link2,
-  CheckCircle2,
 } from "lucide-react";
 import { formatRelativeDate } from "@/lib/utils";
 
@@ -43,9 +41,6 @@ export function DashboardClient() {
 
   // Quick Action Modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [jobUrl, setJobUrl] = useState("");
-  const [fetchingUrl, setFetchingUrl] = useState(false);
-  const [urlNotice, setUrlNotice] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [rawJd, setRawJd] = useState("");
@@ -112,37 +107,6 @@ export function DashboardClient() {
       active = false;
     };
   }, []);
-
-  async function handleFetchJobUrl() {
-    if (!jobUrl.trim()) return;
-    setFormError(null);
-    setUrlNotice(null);
-    setFetchingUrl(true);
-
-    try {
-      const res = await fetch("/api/jds/extract-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: jobUrl.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error ?? "Could not fetch job description.");
-      }
-      if (data.company_name) setCompanyName(data.company_name);
-      if (data.job_title) setJobTitle(data.job_title);
-      if (data.raw_jd) setRawJd(data.raw_jd);
-      setUrlNotice(
-        "Job details extracted! Review below and click Save & Open Workspace."
-      );
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Could not extract from job URL."
-      );
-    } finally {
-      setFetchingUrl(false);
-    }
-  }
 
   async function handleCreateJd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -526,45 +490,6 @@ export function DashboardClient() {
                 <span>{formError}</span>
               </div>
             )}
-
-            {urlNotice && (
-              <div className="mt-4 flex items-start gap-2 rounded-md border border-[#0F766E]/30 bg-[#F0FDFA] p-3 text-xs text-[#0F766E]">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-                <span>{urlNotice}</span>
-              </div>
-            )}
-
-            {/* Auto-Fill from Job Link */}
-            <div className="mt-4 rounded-md border border-[#E4E4E7] bg-[#FAF9F6] p-3.5">
-              <label
-                htmlFor="job_url"
-                className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#111827]"
-              >
-                <Link2 className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.5} />
-                Auto-fill from Job Post Link (optional)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="job_url"
-                  type="url"
-                  value={jobUrl}
-                  onChange={(e) => setJobUrl(e.target.value)}
-                  placeholder="https://boards.greenhouse.io/... or public job link"
-                  className="flex-1 rounded-md border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={fetchingUrl || !jobUrl.trim()}
-                  onClick={() => void handleFetchJobUrl()}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#111827] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#1F2937] disabled:opacity-50"
-                >
-                  {fetchingUrl && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
-                  {fetchingUrl ? "Fetching..." : "Fetch JD"}
-                </button>
-              </div>
-            </div>
 
             <form onSubmit={handleCreateJd} className="mt-4 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">

@@ -103,8 +103,13 @@ export function OnboardingClient({ userEmail }: OnboardingClientProps) {
               if (result.suggested_full_name && !fullName.trim()) {
                 setFullName(result.suggested_full_name);
               }
-              if (result.suggested_current_role && !currentTitle.trim()) {
-                setCurrentTitle(result.suggested_current_role);
+              if (result.suggested_current_role) {
+                if (!currentTitle.trim()) {
+                  setCurrentTitle(result.suggested_current_role);
+                }
+                if (!targetRole.trim()) {
+                  setTargetRole(result.suggested_current_role);
+                }
               }
             }}
           />
