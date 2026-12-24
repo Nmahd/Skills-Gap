@@ -86,7 +86,6 @@ async function callOpenRouterOnce(
 }
 
 async function callOpenRouter(payload: Record<string, unknown>): Promise<string> {
-  // Retry once on transient empty responses from free-tier router endpoints
   let lastResult: {
     content: string | null;
     model?: string;
@@ -107,28 +106,7 @@ async function callOpenRouter(payload: Record<string, unknown>): Promise<string>
   );
 }
 
-export async function openRouterStructured<T>(options: {
-  messages: OpenRouterMessage[];
-  schemaName: string;
-  jsonSchema: Record<string, unknown>;
-  zodSchema: z.ZodType<T>;
-  temperature?: number;
-  maxTokens?: number;
-}): Promise<T> {
-  const raw = await callOpenRouter({
-    messages: options.messages,
-    temperature: options.temperature ?? 0.2,
-    max_tokens: options.maxTokens ?? 4096,
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: options.schemaName,
-        strict: true,
-        schema: options.jsonSchema,
-      },
-    },
-  });
-
+function parseAndValidate<T>(raw: string, zodSchema: z.ZodType<T>): T {
   const jsonText = extractJsonString(raw);
   let parsed: unknown;
   try {
@@ -141,7 +119,7 @@ export async function openRouterStructured<T>(options: {
     );
   }
 
-  const validated = options.zodSchema.safeParse(parsed);
+  const validated = zodSchema.safeParse(parsed);
   if (!validated.success) {
     throw new Error(
       `Structured AI response failed schema validation: ${validated.error.issues
@@ -151,6 +129,54 @@ export async function openRouterStructured<T>(options: {
   }
 
   return validated.data;
+}
+
+export async function openRouterStructured<T>(options: {
+  messages: OpenRouterMessage[];
+  schemaName: string;
+  jsonSchema: Record<string, unknown>;
+  zodSchema: z.ZodType<T>;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<T> {
+  const maxTokens = options.maxTokens ?? 4096;
+  const temperature = options.temperature ?? 0.2;
+
+  // Attempt 1: Native OpenRouter strict json_schema
+  try {
+    const raw = await callOpenRouter({
+      messages: options.messages,
+      temperature,
+      max_tokens: maxTokens,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: options.schemaName,
+          strict: true,
+          schema: options.jsonSchema,
+        },
+      },
+    });
+    return parseAndValidate(raw, options.zodSchema);
+  } catch {
+    // Attempt 2: Prompt-enforced raw JSON (works across every free-tier model even when provider rejects strict json_schema)
+    const schemaInstruction = `CRITICAL OUTPUT FORMAT: Respond with ONLY a single valid JSON object (no markdown fences, no commentary) conforming strictly to this JSON Schema:\n${JSON.stringify(
+      options.jsonSchema
+    )}`;
+
+    const augmentedMessages: OpenRouterMessage[] = [
+      { role: "system", content: schemaInstruction },
+      ...options.messages,
+    ];
+
+    const rawFallback = await callOpenRouter({
+      messages: augmentedMessages,
+      temperature,
+      max_tokens: maxTokens,
+    });
+
+    return parseAndValidate(rawFallback, options.zodSchema);
+  }
 }
 
 export async function openRouterChat(options: {

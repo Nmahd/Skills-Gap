@@ -83,10 +83,31 @@ export const experienceLevelSchema = z.enum([
   "lead",
 ]);
 
+function normalizeCategory(raw: unknown): (typeof SKILL_CATEGORIES)[number] {
+  if (typeof raw !== "string") return "General";
+  const lower = raw.trim().toLowerCase();
+  const exact = SKILL_CATEGORIES.find((c) => c.toLowerCase() === lower);
+  if (exact) return exact;
+  if (lower.includes("front") || lower.includes("ui") || lower.includes("web"))
+    return "Frontend";
+  if (lower.includes("back") || lower.includes("api") || lower.includes("server"))
+    return "Backend";
+  if (lower.includes("data") || lower.includes("sql") || lower.includes("ml") || lower.includes("ai"))
+    return "Data";
+  if (lower.includes("devops") || lower.includes("cloud") || lower.includes("infra"))
+    return "DevOps";
+  if (lower.includes("design") || lower.includes("ux")) return "Design";
+  if (lower.includes("tool") || lower.includes("git") || lower.includes("office"))
+    return "Tools";
+  return "General";
+}
+
 export const extractedSkillItemSchema = z.object({
   skill_name: z.string().trim().min(1).max(80),
-  category: skillCategorySchema,
-  proficiency: z.number().int().min(1).max(5),
+  category: z.preprocess(normalizeCategory, skillCategorySchema),
+  proficiency: z.coerce
+    .number()
+    .transform((n) => Math.max(1, Math.min(5, Math.round(n)))),
 });
 
 export const bulkSkillsSaveSchema = z.object({

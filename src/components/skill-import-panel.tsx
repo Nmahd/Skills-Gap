@@ -41,7 +41,6 @@ export function SkillImportPanel({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState("");
   const [extracting, setExtracting] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [draftSkills, setDraftSkills] = useState<ExtractedSkillDraft[]>([]);
@@ -171,40 +170,6 @@ export function SkillImportPanel({
         suggested_full_name: "",
         suggested_current_role: "",
       });
-    }
-  }
-
-  async function handleSaveToInventory() {
-    if (draftSkills.length === 0) return;
-    setSaving(true);
-    setError(null);
-    setNotice(null);
-
-    try {
-      const res = await fetch("/api/skills/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ skills: draftSkills }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error ?? "Failed to save skills.");
-      }
-      const added = (data.inserted ?? []).length;
-      const skipped = data.skippedCount ?? 0;
-      setDraftSkills([]);
-      setSelectedFile(null);
-      setRawText("");
-      setNotice(
-        `Saved ${added} new skill${added === 1 ? "" : "s"} to your inventory${
-          skipped > 0 ? ` (${skipped} duplicates skipped)` : ""
-        }.`
-      );
-      onBulkSaved?.();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save skills.");
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -340,17 +305,6 @@ export function SkillImportPanel({
             <p className="text-xs font-semibold text-[#111827]">
               Extracted Skills ({draftSkills.length})
             </p>
-            {mode === "skills" && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSaveToInventory()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#0D655E] disabled:opacity-50"
-              >
-                {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-                Save All to Inventory
-              </button>
-            )}
           </div>
 
           <div className="max-h-64 divide-y divide-[#E4E4E7] overflow-y-auto rounded-md border border-[#E4E4E7]">

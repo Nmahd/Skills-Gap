@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       .eq("jd_id", jd_id)
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(6),
   ]);
 
   if (jdRes.error || !jdRes.data) {
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
         { role: "user", content: message },
       ],
       temperature: 0.4,
-      maxTokens: 1200,
+      maxTokens: 600,
     });
 
     const { data: insertedRows, error: insertErr } = await supabase
