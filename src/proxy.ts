@@ -6,6 +6,8 @@ const PROTECTED_PREFIXES = [
   "/onboarding",
   "/dashboard",
   "/skills",
+  "/roles",
+  "/sprints",
   "/jds",
   "/projects",
 ];

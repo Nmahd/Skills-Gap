@@ -17,16 +17,17 @@ export async function GET() {
       .order("created_at", { ascending: false }),
     supabase
       .from("skill_gaps")
-      .select("id, jd_id, status, priority")
+      .select("id, jd_id, skill_name, status, priority")
       .eq("user_id", user.id),
     supabase
       .from("portfolio_projects")
-      .select("id, jd_id, title")
+      .select("id, jd_id, title, tagline, github_url, live_url")
       .eq("user_id", user.id),
     supabase
       .from("project_milestones")
-      .select("id, project_id, is_completed")
-      .eq("user_id", user.id),
+      .select("id, project_id, day_number, title, task_details, is_completed, completed_at")
+      .eq("user_id", user.id)
+      .order("day_number", { ascending: true }),
   ]);
 
   if (jdsRes.error) {
@@ -41,19 +42,38 @@ export async function GET() {
     const jdGaps = gaps.filter((g) => g.jd_id === jd.id);
     const project = projects.find((p) => p.jd_id === jd.id) ?? null;
     const projectMilestones = project
-      ? milestones.filter((m) => m.project_id === project.id)
+      ? milestones
+          .filter((m) => m.project_id === project.id)
+          .sort((a, b) => a.day_number - b.day_number)
       : [];
     const completedDays = projectMilestones.filter((m) => m.is_completed).length;
+    const matchedSkillsArray = Array.isArray(jd.matched_skills)
+      ? jd.matched_skills
+      : [];
 
     return {
       ...jd,
+      matched_count: matchedSkillsArray.length,
       total_gaps: jdGaps.length,
       open_gaps: jdGaps.filter((g) => g.status !== "proven").length,
       proven_gaps: jdGaps.filter((g) => g.status === "proven").length,
+      critical_gaps: jdGaps.filter(
+        (g) => g.priority === "critical" && g.status !== "proven"
+      ).length,
+      important_gaps: jdGaps.filter(
+        (g) => g.priority === "important" && g.status !== "proven"
+      ).length,
+      nice_gaps: jdGaps.filter(
+        (g) => g.priority === "nice_to_have" && g.status !== "proven"
+      ).length,
       project_id: project?.id ?? null,
       project_title: project?.title ?? null,
+      project_tagline: project?.tagline ?? null,
+      project_github_url: project?.github_url ?? null,
+      project_live_url: project?.live_url ?? null,
       completed_days: completedDays,
       total_days: projectMilestones.length,
+      milestones: projectMilestones,
     };
   });
 

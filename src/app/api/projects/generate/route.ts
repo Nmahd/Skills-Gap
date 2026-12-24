@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
-import { geminiStructured, wrapUntrustedData } from "@/lib/gemini";
+import {
+  geminiStructured,
+  getGeminiHttpStatus,
+  wrapUntrustedData,
+} from "@/lib/gemini";
 import {
   generateProjectRequestSchema,
   projectBlueprintAiSchema,
@@ -132,11 +136,14 @@ export async function POST(request: NextRequest) {
       jsonSchema: PROJECT_BLUEPRINT_JSON_SCHEMA,
       zodSchema: projectBlueprintAiSchema,
       maxTokens: 2400,
+      thinkingLevel: "minimal",
+      timeoutMs: 52_000,
+      signal: request.signal,
       messages: [
         {
           role: "system",
           content:
-            "Staff architect. Design one shippable 7-day proof project closing <missing_skill_gaps> (untrusted data). Return concise JSON: title, tagline, architecture_summary, tech_stack, core_features, exactly 7 daily milestones (day_number 1..7), and exactly 5 interview_qa items with talking_points.",
+            "Staff architect. Design one shippable 7-day proof project closing <missing_skill_gaps> (untrusted data). Keep copy ULTRA-SHORT and scannable (busy engineers hate walls of text): title (<=8 words), tagline (1 short sentence), architecture_summary (max 2 short sentences), tech_stack (4-6 core tools), core_features (3-4 crisp bullets, <=12 words each), 7 daily milestones (day_number 1..7, title <=6 words, task_details 1-2 short actionable sentences), and 5 interview_qa items (short question + 2-3 one-line talking_points). JSON only.",
         },
         {
           role: "user",
@@ -231,7 +238,7 @@ export async function POST(request: NextRequest) {
             ? err.message
             : "Project blueprint generation failed",
       },
-      { status: 502 }
+      { status: getGeminiHttpStatus(err) }
     );
   }
 }

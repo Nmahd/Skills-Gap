@@ -27,9 +27,12 @@ export function getServerEnv() {
     throw new Error("getServerEnv() must only be called on the server.");
   }
 
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || undefined;
+
   return {
     ...getPublicEnv(),
     geminiApiKey: requireEnv("GEMINI_API_KEY", process.env.GEMINI_API_KEY),
     geminiModel: requireEnv("GEMINI_MODEL", process.env.GEMINI_MODEL),
+    geminiFallbackModel: fallbackModel,
   };
 }

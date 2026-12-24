@@ -12,6 +12,63 @@ interface Bubble {
 
 const MAX_GUEST_MESSAGES = 6;
 const COOLDOWN_SECONDS = 5;
+const DEVICE_TOKEN_KEY = "sg_device_fp_v1";
+
+function hashString(input: string): string {
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 =
+    Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
+    Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 =
+    Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
+    Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (
+    (h2 >>> 0).toString(16).padStart(8, "0") +
+    (h1 >>> 0).toString(16).padStart(8, "0")
+  );
+}
+
+function getClientDeviceFingerprint(): { deviceFp: string; timezone: string } {
+  if (typeof window === "undefined") {
+    return { deviceFp: "", timezone: "" };
+  }
+  const timezone =
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown";
+  const hardwareSignals = [
+    navigator.platform || "",
+    navigator.language || "",
+    String(navigator.hardwareConcurrency || 0),
+    String(screen.width || 0),
+    String(screen.height || 0),
+    String(screen.colorDepth || 0),
+    timezone,
+  ].join("|");
+
+  let persistentId = "";
+  try {
+    persistentId = window.localStorage.getItem(DEVICE_TOKEN_KEY) ?? "";
+    if (!persistentId) {
+      persistentId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(DEVICE_TOKEN_KEY, persistentId);
+    }
+  } catch {
+    persistentId = "";
+  }
+
+  return {
+    deviceFp: `${hashString(hardwareSignals)}-${hashString(persistentId || hardwareSignals)}`,
+    timezone,
+  };
+}
 
 const STARTER_PROMPTS = [
   "How does the 7-day proof sprint work?",
@@ -57,9 +114,10 @@ export function LandingChatbot() {
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 28000);
+    const timeoutId = setTimeout(() => controller.abort(), 32000);
 
     try {
+      const { deviceFp, timezone } = getClientDeviceFingerprint();
       const res = await fetch("/api/public-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -67,6 +125,8 @@ export function LandingChatbot() {
         body: JSON.stringify({
           message: trimmed,
           history: cleanHistory,
+          device_fp: deviceFp,
+          timezone,
         }),
       });
       const data = await res.json().catch(() => ({}));

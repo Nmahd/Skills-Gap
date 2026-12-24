@@ -67,7 +67,12 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
   const [generateError, setGenerateError] = useState<string | null>(null);
 
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [openQaIdx, setOpenQaIdx] = useState<number | null>(0);
+  const [activeTab, setActiveTab] = useState<"diff" | "sprint" | "interview">(
+    "diff"
+  );
+  const [showOverview, setShowOverview] = useState(false);
+  const [expandedDay, setExpandedDay] = useState<number | null>(null);
+  const [openQaIdx, setOpenQaIdx] = useState<number | null>(null);
   const [showRawJd, setShowRawJd] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -133,9 +138,12 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
   async function handleRunAnalysis() {
     setAnalyzing(true);
     setAnalyzeError(null);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 56000);
     try {
       const res = await fetch(`/api/jds/${encodeURIComponent(jdId)}/analyze`, {
         method: "POST",
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -144,10 +152,16 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
       setJd(data.jd);
       setGaps(data.gaps ?? []);
     } catch (err) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
       setAnalyzeError(
-        err instanceof Error ? err.message : "Gap analysis failed."
+        isAbort
+          ? "Gap analysis took too long. Please click retry."
+          : err instanceof Error
+          ? err.message
+          : "Gap analysis failed."
       );
     } finally {
+      clearTimeout(timeoutId);
       setAnalyzing(false);
     }
   }
@@ -155,10 +169,13 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
   async function handleGenerateProject() {
     setGenerating(true);
     setGenerateError(null);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 58000);
     try {
       const res = await fetch("/api/projects/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ jd_id: jdId }),
       });
       const data = await res.json().catch(() => ({}));
@@ -170,12 +187,20 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
       if (Array.isArray(data.gaps)) {
         setGaps(data.gaps);
       }
-      setOpenQaIdx(0);
+      setActiveTab("sprint");
+      setExpandedDay(1);
+      setOpenQaIdx(null);
     } catch (err) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
       setGenerateError(
-        err instanceof Error ? err.message : "Project generation failed."
+        isAbort
+          ? "Project generation took too long. Please click retry."
+          : err instanceof Error
+          ? err.message
+          : "Project generation failed."
       );
     } finally {
+      clearTimeout(timeoutId);
       setGenerating(false);
     }
   }
@@ -261,6 +286,8 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
   const matchedSkills = Array.isArray(jd.matched_skills)
     ? jd.matched_skills
     : [];
+  const activeDayNumber =
+    expandedDay ?? nextPendingMilestone?.day_number ?? milestones[0]?.day_number ?? null;
 
   return (
     <div className="flex min-h-screen min-w-0">
@@ -418,7 +445,98 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
             </section>
           )}
 
-          {/* Skill Diff Matrix */}
+          {/* Focused Workspace Tabs (keeps page short & scannable) */}
+          <nav
+            aria-label="Workspace sections"
+            className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-1.5"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveTab("diff")}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors",
+                activeTab === "diff"
+                  ? "bg-[#111827] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:bg-[#FAF9F6] hover:text-[#111827]"
+              )}
+            >
+              <Target className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Skill Diff
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-mono text-[10px]",
+                  activeTab === "diff"
+                    ? "bg-[#FFFFFF]/15 text-[#FFFFFF]"
+                    : "bg-[#FAF9F6] text-[#52525B]"
+                )}
+              >
+                {openGapsCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("sprint")}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors",
+                activeTab === "sprint"
+                  ? "bg-[#111827] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:bg-[#FAF9F6] hover:text-[#111827]"
+              )}
+            >
+              <Hammer className="h-3.5 w-3.5" strokeWidth={1.5} />
+              7-Day Sprint
+              {project && (
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 font-mono text-[10px]",
+                    activeTab === "sprint"
+                      ? "bg-[#FFFFFF]/15 text-[#FFFFFF]"
+                      : "bg-[#EFF6FF] text-[#1D4ED8]"
+                  )}
+                >
+                  {completedDays}/{totalDays}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!project || project.interview_qa.length === 0}
+              onClick={() => setActiveTab("interview")}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                activeTab === "interview"
+                  ? "bg-[#111827] text-[#FFFFFF]"
+                  : "text-[#52525B] hover:bg-[#FAF9F6] hover:text-[#111827]"
+              )}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Interview Prep
+              {project && project.interview_qa.length > 0 && (
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 font-mono text-[10px]",
+                    activeTab === "interview"
+                      ? "bg-[#FFFFFF]/15 text-[#FFFFFF]"
+                      : "bg-[#FAF9F6] text-[#52525B]"
+                  )}
+                >
+                  {project.interview_qa.length}
+                </span>
+              )}
+            </button>
+          </nav>
+
+          {generateError && (
+            <div className="flex items-center gap-2 rounded-md border border-[#C2410C]/30 bg-[#FFF7ED] p-3 text-xs text-[#C2410C]">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {generateError}
+            </div>
+          )}
+
+          {/* TAB 1: Skill Diff Matrix */}
+          {activeTab === "diff" && (
           <section className="grid gap-4 md:grid-cols-2">
             {/* Matched / Proven Column */}
             <div className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-5">
@@ -551,31 +669,56 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
               )}
             </div>
           </section>
-
-          {generateError && (
-            <div className="flex items-center gap-2 rounded-md border border-[#C2410C]/30 bg-[#FFF7ED] p-3 text-xs text-[#C2410C]">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {generateError}
-            </div>
           )}
 
-          {/* 7-Day Proof Blueprint & Interactive Sprint Board */}
-          {project && (
-            <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E4E7] pb-5">
-                <div>
-                  <span className="font-mono text-xs uppercase tracking-wider text-[#1D4ED8]">
-                    7-Day Proof-of-Work Blueprint
+          {/* TAB 2: 7-Day Proof Blueprint & Compact Interactive Sprint Board */}
+          {activeTab === "sprint" && !project && (
+            <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-8 text-center">
+              <Hammer className="mx-auto h-6 w-6 text-[#1D4ED8]" strokeWidth={1.5} />
+              <h2 className="mt-2 text-base font-semibold text-[#111827]">
+                No 7-Day Sprint Generated Yet
+              </h2>
+              <p className="mx-auto mt-1 max-w-md text-xs text-[#52525B]">
+                {gaps.length > 0
+                  ? "Generate a focused 1-week proof-of-work project tailored directly to your missing skills."
+                  : "Run Gap Analysis first to identify missing skills, then generate your 7-day sprint."}
+              </p>
+              {gaps.length > 0 && (
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={() => void handleGenerateProject()}
+                  className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#1E40AF] disabled:opacity-50"
+                >
+                  {generating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Hammer className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  )}
+                  {generating
+                    ? "Architecting 7-Day Blueprint..."
+                    : "Generate 7-Day Proof Project"}
+                </button>
+              )}
+            </section>
+          )}
+
+          {activeTab === "sprint" && project && (
+            <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E4E7] pb-4">
+                <div className="min-w-0 flex-1">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#1D4ED8]">
+                    7-Day Proof Sprint
                   </span>
-                  <h2 className="mt-1 text-xl font-bold tracking-tight text-[#111827]">
+                  <h2 className="mt-0.5 text-lg font-bold tracking-tight text-[#111827]">
                     {project.title}
                   </h2>
-                  <p className="mt-1 text-sm text-[#52525B]">
+                  <p className="mt-1 text-xs text-[#52525B]">
                     {project.tagline}
                   </p>
                 </div>
 
-                <div className="text-right">
+                <div className="flex flex-col items-end gap-1.5">
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
@@ -589,11 +732,48 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
                     )}
                     DAY 0{completedDays} / 0{totalDays}
                   </span>
+                  <Link
+                    href="/projects"
+                    className="text-[11px] font-medium text-[#1D4ED8] hover:underline"
+                  >
+                    Attach GitHub / Live URL →
+                  </Link>
                 </div>
               </div>
 
-              {/* Progress Bar */}
-              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#EFF6FF]">
+              {/* Compact Progress Bar + Stack Chips */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {project.tech_stack.slice(0, 6).map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded border border-[#E4E4E7] bg-[#FAF9F6] px-2 py-0.5 font-mono text-[11px] text-[#111827]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                  {project.tech_stack.length > 6 && (
+                    <span className="font-mono text-[11px] text-[#52525B]">
+                      +{project.tech_stack.length - 6} more
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOverview((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] hover:text-[#111827]"
+                >
+                  {showOverview ? "Hide Architecture & Features" : "Architecture & Features"}
+                  {showOverview ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#EFF6FF]">
                 <div
                   className={cn(
                     "h-full transition-all duration-300",
@@ -605,18 +785,14 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
                 />
               </div>
 
-              {/* Architecture & Stack */}
-              <div className="mt-5 grid gap-5 md:grid-cols-12">
-                <div className="md:col-span-8">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#52525B]">
-                    Architecture Summary
-                  </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#111827]">
+              {/* Collapsible Architecture & Features (hidden by default to avoid wall of text) */}
+              {showOverview && (
+                <div className="mt-4 rounded-md border border-[#E4E4E7] bg-[#FAF9F6] p-4">
+                  <p className="text-xs leading-relaxed text-[#111827]">
                     {project.architecture_summary}
                   </p>
-
                   {project.core_features.length > 0 && (
-                    <ul className="mt-3 space-y-1.5 text-xs text-[#52525B]">
+                    <ul className="mt-2.5 grid gap-1.5 text-xs text-[#52525B] sm:grid-cols-2">
                       {project.core_features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#111827]" />
@@ -626,108 +802,104 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
                     </ul>
                   )}
                 </div>
+              )}
 
-                <div className="md:col-span-4">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#52525B]">
-                    Stack
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {project.tech_stack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded border border-[#E4E4E7] bg-[#FAF9F6] px-2 py-0.5 font-mono text-[11px] text-[#111827]"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                  <Link
-                    href="/projects"
-                    className="mt-4 inline-block text-xs font-medium text-[#1D4ED8] hover:underline"
-                  >
-                    Attach GitHub / Live URL in Portfolio →
-                  </Link>
-                </div>
-              </div>
-
-              {/* Day 1-7 Interactive Checklist */}
-              <div className="mt-6 border-t border-[#E4E4E7] pt-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[#111827]">
-                    Interactive 7-Day Sprint Board
+              {/* Day 1-7 Compact Accordion Checklist (only active day expanded) */}
+              <div className="mt-5">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
+                    7-Day Checklist
                   </h3>
-                  <span className="text-xs text-[#52525B]">
-                    Complete all 7 days to automatically prove linked skill gaps
+                  <span className="text-[11px] text-[#52525B]">
+                    Click a day for details · Complete 7/7 to auto-prove gaps
                   </span>
                 </div>
 
                 <div className="divide-y divide-[#E4E4E7] overflow-hidden rounded-lg border border-[#E4E4E7]">
-                  {milestones.map((ms) => (
-                    <label
-                      key={ms.id}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-3.5 p-4 transition-colors",
-                        ms.is_completed
-                          ? "bg-[#F0FDFA]/50"
-                          : "bg-[#FFFFFF] hover:bg-[#FAF9F6]"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={ms.is_completed}
-                        disabled={togglingId === ms.id}
-                        onClick={() => void handleToggleMilestone(ms)}
+                  {milestones.map((ms) => {
+                    const isExpanded = activeDayNumber === ms.day_number;
+                    return (
+                      <div
+                        key={ms.id}
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors",
-                          ms.is_completed
-                            ? "border-[#0F766E] bg-[#0F766E] text-[#FFFFFF]"
-                            : "border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#111827]"
+                          "transition-colors",
+                          ms.is_completed ? "bg-[#F0FDFA]/50" : "bg-[#FFFFFF]"
                         )}
                       >
-                        {togglingId === ms.id ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : ms.is_completed ? (
-                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        ) : null}
-                      </button>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#1D4ED8]">
-                            DAY 0{ms.day_number}
-                          </span>
-                          <span
+                        <div className="flex items-center gap-3 px-3.5 py-2.5">
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={ms.is_completed}
+                            aria-label={`Mark Day ${ms.day_number} complete`}
+                            disabled={togglingId === ms.id}
+                            onClick={() => void handleToggleMilestone(ms)}
                             className={cn(
-                              "text-sm font-medium",
+                              "flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors",
                               ms.is_completed
-                                ? "text-[#52525B] line-through"
-                                : "text-[#111827]"
+                                ? "border-[#0F766E] bg-[#0F766E] text-[#FFFFFF]"
+                                : "border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#111827]"
                             )}
                           >
-                            {ms.title}
-                          </span>
+                            {togglingId === ms.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : ms.is_completed ? (
+                              <Check className="h-3 w-3" strokeWidth={2.5} />
+                            ) : null}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedDay(isExpanded ? -1 : ms.day_number)
+                            }
+                            className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="shrink-0 font-mono text-[11px] font-semibold text-[#1D4ED8]">
+                                DAY 0{ms.day_number}
+                              </span>
+                              <span
+                                className={cn(
+                                  "truncate text-xs font-medium",
+                                  ms.is_completed
+                                    ? "text-[#52525B] line-through"
+                                    : "text-[#111827]"
+                                )}
+                              >
+                                {ms.title}
+                              </span>
+                            </div>
+                            {isExpanded ? (
+                              <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[#52525B]" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#52525B]" />
+                            )}
+                          </button>
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[#52525B]">
-                          {ms.task_details}
-                        </p>
+
+                        {isExpanded && (
+                          <div className="border-t border-[#E4E4E7]/70 bg-[#FAF9F6] px-11 py-2.5 text-xs leading-relaxed text-[#52525B]">
+                            {ms.task_details}
+                          </div>
+                        )}
                       </div>
-                    </label>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </section>
           )}
 
-          {/* Interview Defense Accordion */}
-          {project && project.interview_qa.length > 0 && (
-            <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-6">
-              <div className="mb-4 border-b border-[#E4E4E7] pb-3">
-                <p className="font-mono text-xs uppercase tracking-wider text-[#52525B]">
+          {/* TAB 3: Interview Defense Accordion */}
+          {activeTab === "interview" && project && project.interview_qa.length > 0 && (
+            <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-5">
+              <div className="mb-3.5 border-b border-[#E4E4E7] pb-3">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[#52525B]">
                   Interview Defense
                 </p>
-                <h2 className="mt-1 text-base font-semibold text-[#111827]">
-                  5 Questions Recruiters & Engineers Will Ask About This Project
+                <h2 className="mt-0.5 text-sm font-semibold text-[#111827]">
+                  5 Questions Recruiters Will Ask — Click any to view talking points
                 </h2>
               </div>
 
@@ -739,13 +911,13 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
                       <button
                         type="button"
                         onClick={() => setOpenQaIdx(isOpen ? null : idx)}
-                        className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[#FAF9F6]"
+                        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6]"
                       >
                         <div className="min-w-0">
                           <span className="font-mono text-[10px] uppercase tracking-wider text-[#1D4ED8]">
                             Q0{idx + 1} · {qa.focus_area}
                           </span>
-                          <p className="mt-0.5 text-sm font-medium text-[#111827]">
+                          <p className="mt-0.5 text-xs font-medium text-[#111827]">
                             {qa.question}
                           </p>
                         </div>
@@ -757,10 +929,7 @@ export function JdWorkspaceClient({ jdId }: JdWorkspaceClientProps) {
                       </button>
 
                       {isOpen && (
-                        <div className="border-t border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3.5">
-                          <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[#0F766E]">
-                            Suggested Talking Points
-                          </p>
+                        <div className="border-t border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3">
                           <ul className="space-y-1.5 text-xs leading-relaxed text-[#111827]">
                             {qa.talking_points.map((point) => (
                               <li key={point} className="flex items-start gap-2">

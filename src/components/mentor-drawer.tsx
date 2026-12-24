@@ -72,10 +72,13 @@ export function MentorDrawer({
     setSending(true);
     setInput("");
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 36000);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ jd_id: jdId, message: trimmed }),
       });
       const data = await res.json().catch(() => ({}));
@@ -86,9 +89,17 @@ export function MentorDrawer({
         onMessagesAppended(data.messages);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send message.");
+      const isAbort = err instanceof Error && err.name === "AbortError";
+      setError(
+        isAbort
+          ? "Mentor took too long to respond. Please retry."
+          : err instanceof Error
+          ? err.message
+          : "Could not send message."
+      );
       setInput(trimmed);
     } finally {
+      clearTimeout(timeoutId);
       setSending(false);
     }
   }

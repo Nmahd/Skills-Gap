@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
-import { geminiStructured, wrapUntrustedData } from "@/lib/gemini";
+import {
+  geminiStructured,
+  getGeminiHttpStatus,
+  wrapUntrustedData,
+} from "@/lib/gemini";
 import { gapAnalysisAiSchema } from "@/lib/validators";
 import { clampScore } from "@/lib/utils";
 
@@ -56,7 +60,7 @@ const GAP_ANALYSIS_JSON_SCHEMA = {
 };
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const user = await getAuthenticatedUser();
@@ -141,7 +145,10 @@ export async function POST(
       schemaName: "skill_gap_analysis",
       jsonSchema: GAP_ANALYSIS_JSON_SCHEMA,
       zodSchema: gapAnalysisAiSchema,
-      maxTokens: 1600,
+      maxTokens: 1800,
+      thinkingLevel: "minimal",
+      timeoutMs: 50_000,
+      signal: request.signal,
       messages: [
         {
           role: "system",
@@ -238,7 +245,7 @@ export async function POST(
             ? err.message
             : "Gap analysis failed unexpectedly",
       },
-      { status: 502 }
+      { status: getGeminiHttpStatus(err) }
     );
   }
 }

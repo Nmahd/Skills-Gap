@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
 import {
   geminiChat,
+  getGeminiHttpStatus,
   wrapUntrustedData,
   type GeminiMessage,
 } from "@/lib/gemini";
@@ -182,6 +183,9 @@ export async function POST(request: NextRequest) {
         { role: "user", content: message },
       ],
       maxTokens: 600,
+      thinkingLevel: "minimal",
+      timeoutMs: 32_000,
+      signal: request.signal,
     });
 
     const { data: insertedRows, error: insertErr } = await supabase
@@ -216,7 +220,7 @@ export async function POST(request: NextRequest) {
         error:
           err instanceof Error ? err.message : "Mentor chat request failed",
       },
-      { status: 502 }
+      { status: getGeminiHttpStatus(err) }
     );
   }
 }

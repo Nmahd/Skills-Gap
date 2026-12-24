@@ -2,11 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
   geminiChat,
+  getGeminiHttpStatus,
   wrapUntrustedData,
   type GeminiMessage,
 } from "@/lib/gemini";
+import {
+  enforcePublicChatGuard,
+  GUEST_WINDOW_MS,
+  QUOTA_COOKIE_NAME,
+} from "@/lib/public-chat-guard";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const publicChatSchema = z.object({
   message: z
@@ -14,6 +20,8 @@ const publicChatSchema = z.object({
     .trim()
     .min(1, "Message is required")
     .max(300, "Keep your question under 300 characters"),
+  device_fp: z.string().trim().max(128).optional(),
+  timezone: z.string().trim().max(64).optional(),
   history: z
     .array(
       z.object({
@@ -26,70 +34,11 @@ const publicChatSchema = z.object({
     .default([]),
 });
 
-// Strict anti-abuse guardrails: max 6 messages / 15 min + 5s burst cooldown per IP
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_REQUESTS = 6;
-const COOLDOWN_MS = 5 * 1000;
-const MAX_TRACKED_IPS = 500;
-const ipHits = new Map<string, number[]>();
-
-function pruneStaleIps(now: number) {
-  if (ipHits.size <= MAX_TRACKED_IPS) return;
-  for (const [key, times] of ipHits.entries()) {
-    const fresh = times.filter((t) => now - t < WINDOW_MS);
-    if (fresh.length === 0) {
-      ipHits.delete(key);
-    } else {
-      ipHits.set(key, fresh);
-    }
-  }
-}
-
-function checkRateLimit(ip: string):
-  | { allowed: true; remaining: number }
-  | { allowed: false; retryAfterSec: number; reason: string } {
-  const now = Date.now();
-  pruneStaleIps(now);
-
-  const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  const lastHit = recent[recent.length - 1];
-
-  if (lastHit && now - lastHit < COOLDOWN_MS) {
-    const waitSec = Math.ceil((COOLDOWN_MS - (now - lastHit)) / 1000);
-    return {
-      allowed: false,
-      retryAfterSec: waitSec,
-      reason: `Please wait ${waitSec}s before sending another message.`,
-    };
-  }
-
-  if (recent.length >= MAX_REQUESTS) {
-    const oldest = recent[0] ?? now;
-    const retryAfterSec = Math.max(
-      1,
-      Math.ceil((WINDOW_MS - (now - oldest)) / 1000)
-    );
-    ipHits.set(ip, recent);
-    return {
-      allowed: false,
-      retryAfterSec,
-      reason:
-        "Guest chat limit reached (6 messages per 15 min). Sign in free to use the full Engineering Mentor.",
-    };
-  }
-
-  recent.push(now);
-  ipHits.set(ip, recent);
-  return {
-    allowed: true,
-    remaining: Math.max(0, MAX_REQUESTS - recent.length),
-  };
-}
-
 const ROMAN_URDU_HINT =
   /\b(kia|kya|hai|hain|batao|abtao|mjhe|mujhe|bary|bare|mein|main|kr|kar|kro|karo|kaise|kesy|kyun|q|nahi|nhi|sirf|ap|aap|mera|meri|yaha|yahan|ye|woh|wo)\b/i;
 
-const ALLOWED_DOMAIN_RE = /^(?:www\.)?(?:skillgap(?:-reverse-mapper)?\.[a-z0-9.-]+|github\.com|linkedin\.com)$/i;
+const ALLOWED_DOMAIN_RE =
+  /^(?:www\.)?(?:skillgap(?:-reverse-mapper)?\.[a-z0-9.-]+|github\.com|linkedin\.com)$/i;
 
 const EXTERNAL_DOMAIN_RE =
   /(?:https?:\/\/)?(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|net|org|io|ai|app|dev|co|pk|uk|in|xyz|info|biz|me|tech|online|site|store|shop|edu|gov))\b/gi;
@@ -107,7 +56,7 @@ function getOffTopicRefusal(message: string): string | null {
     return refusal;
   }
 
-  // Block questions about any third-party website/domain (e.g. easyconverty.com)
+  // Block questions about any third-party website/domain
   const matches = message.matchAll(EXTERNAL_DOMAIN_RE);
   for (const match of matches) {
     const domain = (match[1] ?? "").toLowerCase();
@@ -134,28 +83,18 @@ SkillGap Facts:
 - Generate a 7-day proof-of-work portfolio project with daily checkboxes (completing 7/7 auto-marks gaps Proven) + 5 interview Q&As + persistent context-aware Engineering Mentor.
 Never invent features.`;
 
+function attachQuotaCookie(response: NextResponse, cookieValue: string) {
+  response.cookies.set(QUOTA_COOKIE_NAME, cookieValue, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/api/public-chat",
+    maxAge: Math.ceil(GUEST_WINDOW_MS / 1000),
+  });
+  return response;
+}
+
 export async function POST(request: NextRequest) {
-  const forwarded = request.headers.get("x-forwarded-for") ?? "";
-  const ip =
-    forwarded.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    "unknown";
-
-  const limit = checkRateLimit(ip);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      {
-        error: limit.reason,
-        retryAfter: limit.retryAfterSec,
-        remaining: 0,
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSec) },
-      }
-    );
-  }
-
   const body = await request.json().catch(() => null);
   const parsed = publicChatSchema.safeParse(body);
   if (!parsed.success) {
@@ -165,13 +104,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Enforce IP + Wi-Fi subnet + Geo-Location + Device Fingerprint + Signed HttpOnly Cookie guard
+  const guard = enforcePublicChatGuard(
+    request,
+    parsed.data.device_fp,
+    parsed.data.timezone
+  );
+  if (!guard.allowed) {
+    const res = NextResponse.json(
+      {
+        error: guard.reason ?? "Rate limit reached.",
+        retryAfter: guard.retryAfterSec ?? 5,
+        remaining: guard.remaining,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(guard.retryAfterSec ?? 5) },
+      }
+    );
+    return attachQuotaCookie(res, guard.cookieValue);
+  }
+
   // Layer 1: 0ms deterministic refusal for off-topic external domains & jailbreaks
   const instantRefusal = getOffTopicRefusal(parsed.data.message);
   if (instantRefusal) {
-    return NextResponse.json({
+    const res = NextResponse.json({
       reply: instantRefusal,
-      remaining: limit.remaining,
+      remaining: guard.remaining,
     });
+    return attachQuotaCookie(res, guard.cookieValue);
   }
 
   const messages: GeminiMessage[] = [
@@ -187,37 +148,31 @@ export async function POST(request: NextRequest) {
   ];
 
   try {
-    const reply = await Promise.race([
-      geminiChat({
-        messages,
-        maxTokens: 600,
-        thinkingLevel: "minimal",
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(
-          () =>
-            reject(
-              new Error("Request timed out. Please try again in a few seconds.")
-            ),
-          25000
-        )
-      ),
-    ]);
-
-    return NextResponse.json({
-      reply,
-      remaining: limit.remaining,
+    const reply = await geminiChat({
+      messages,
+      maxTokens: 600,
+      thinkingLevel: "minimal",
+      timeoutMs: 28_000,
+      signal: request.signal,
     });
+
+    const res = NextResponse.json({
+      reply,
+      remaining: guard.remaining,
+    });
+    return attachQuotaCookie(res, guard.cookieValue);
   } catch (err) {
-    return NextResponse.json(
+    const status = getGeminiHttpStatus(err);
+    const res = NextResponse.json(
       {
         error:
           err instanceof Error
             ? err.message
             : "Assistant is busy right now. Please try again.",
-        remaining: limit.remaining,
+        remaining: guard.remaining,
       },
-      { status: 504 }
+      { status }
     );
+    return attachQuotaCookie(res, guard.cookieValue);
   }
 }

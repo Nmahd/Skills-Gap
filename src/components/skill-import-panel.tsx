@@ -71,7 +71,7 @@ export function SkillImportPanel({
 
     setExtracting(true);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 28000);
+    const timeoutId = setTimeout(() => controller.abort(), 56000);
     try {
       const formData = new FormData();
       if (tab === "file" && selectedFile) {
@@ -145,7 +145,7 @@ export function SkillImportPanel({
       const isAbort = err instanceof Error && err.name === "AbortError";
       setError(
         isAbort
-          ? "Extraction timed out on the free AI model. Please click retry."
+          ? "Extraction took too long. Please click retry."
           : err instanceof Error
           ? err.message
           : "Could not extract skills."

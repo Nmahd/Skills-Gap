@@ -4,6 +4,7 @@ import mammoth from "mammoth";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
 import {
   geminiStructured,
+  getGeminiHttpStatus,
   wrapUntrustedData,
   type GeminiInlineDocument,
 } from "@/lib/gemini";
@@ -403,6 +404,8 @@ export async function POST(request: NextRequest) {
       zodSchema: extractedSkillsAiSchema,
       maxTokens: 2400,
       thinkingLevel: "minimal",
+      timeoutMs: 50_000,
+      signal: request.signal,
       inlineDocuments: inlineDocuments.length > 0 ? inlineDocuments : undefined,
       messages: [
         {
@@ -468,7 +471,7 @@ export async function POST(request: NextRequest) {
             ? err.message
             : "Skill extraction failed unexpectedly.",
       },
-      { status: 502 }
+      { status: getGeminiHttpStatus(err) }
     );
   }
 }
