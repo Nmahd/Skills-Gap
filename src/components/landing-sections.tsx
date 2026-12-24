@@ -3,15 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Play,
-  Sparkles,
-  Terminal,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BenefitTab {
@@ -123,140 +115,87 @@ const BENEFIT_TABS: readonly BenefitTab[] = [
   },
 ];
 
-export function ShowcaseVideoBanner({ primaryHref }: { primaryHref: string }) {
-  const [modalOpen, setModalOpen] = useState(false);
+const PROOF_STEPS = [
+  {
+    step: "01",
+    label: "Paste any target JD",
+    note: "Honest match vs. missing gaps in seconds",
+  },
+  {
+    step: "02",
+    label: "Build 7 daily milestones",
+    note: "One focused repo aimed at real hiring bars",
+  },
+  {
+    step: "03",
+    label: "Flip gaps to Proven",
+    note: "Auto-verified readiness + 5 interview Q&As",
+  },
+] as const;
 
+export function EditorialProofBanner() {
   return (
-    <>
-      <div className="group relative overflow-hidden rounded-[28px] border border-[#E4E4E7] bg-[#101828] shadow-[0_20px_50px_-24px_rgba(16,24,40,0.28)]">
-        <Image
-          src="/images/showcase-sprint.jpg"
-          alt="Software engineer walking through a 7-day proof-of-work project in a bright home office"
-          width={1280}
-          height={720}
-          className="aspect-[16/9] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] sm:aspect-[21/10]"
-        />
+    <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-[#101828] shadow-[0_24px_60px_-24px_rgba(16,24,40,0.3)]">
+      <Image
+        src="/images/showcase-sprint.jpg"
+        alt="Software engineer building a 7-day proof-of-work project at a sunlit desk"
+        width={1280}
+        height={720}
+        className="aspect-[16/10] w-full object-cover sm:aspect-[21/10]"
+      />
 
-        {/* Soft teal bottom gradient overlay matching reference */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F766E]/80 via-[#0F766E]/15 to-transparent"
-        />
+      {/* Warm Editorial Charcoal & Burnt-Orange Bottom Scrim (Non-clickable) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101828]/92 via-[#101828]/35 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-r from-[#C2410C]/35 via-transparent to-[#EA580C]/25"
+      />
 
-        {/* Center Play / Walkthrough Trigger */}
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          aria-label="Preview 3-minute SkillGap workflow walkthrough"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-3 focus:outline-none"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#FFFFFF]/40 bg-[#0F766E]/85 text-[#FFFFFF] shadow-lg backdrop-blur-md transition-transform duration-200 group-hover:scale-110 sm:h-20 sm:w-20">
-            <Play className="ml-1 h-7 w-7 fill-current" />
-          </span>
-          <span className="rounded-full border border-[#FFFFFF]/25 bg-[#101828]/70 px-4 py-1.5 text-xs font-medium text-[#FFFFFF] backdrop-blur-md">
-            See a 7-day sprint from JD paste to shipped repo
-          </span>
-        </button>
-
-        {/* Bottom caption bar */}
-        <div className="pointer-events-none absolute inset-x-5 bottom-4 hidden items-center justify-between text-xs text-[#FFFFFF]/90 sm:flex">
-          <span className="font-medium">
-            No 40-hour courses. One focused repo built around real hiring criteria.
-          </span>
-          <span className="rounded-full bg-[#FFFFFF]/15 px-3 py-1 font-semibold backdrop-blur-sm">
-            3-Step Studio Flow
-          </span>
-        </div>
+      {/* Top Left Editorial Tag */}
+      <div className="absolute top-5 left-5 hidden items-center gap-2 rounded-full border border-[#FFFFFF]/20 bg-[#101828]/70 px-3.5 py-1.5 text-[11px] font-semibold text-[#FAF9F6] backdrop-blur-md sm:inline-flex">
+        <span className="h-2 w-2 rounded-full bg-[#FB923C]" />
+        Real Code Over 40-Hour Courses
       </div>
 
-      {/* Interactive Walkthrough Preview Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101828]/70 p-4 backdrop-blur-xs"
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#FFFFFF] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#FAF9F6] px-6 py-4">
+      {/* Bottom Editorial Story Overlay */}
+      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
+        <div className="max-w-2xl">
+          <h3 className="text-xl font-bold leading-tight tracking-tight text-[#FFFFFF] sm:text-3xl">
+            One week. One real repo. Zero guesswork.
+          </h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#FAF9F6]/80 sm:text-sm">
+            Stop guessing what hiring managers want to see on your GitHub. Turn
+            missing skills from a live job post into shipped code you can defend
+            in technical screens.
+          </p>
+        </div>
+
+        {/* 3 Non-Clickable Frosted Step Cards */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          {PROOF_STEPS.map((item) => (
+            <div
+              key={item.step}
+              className="rounded-2xl border border-[#FFFFFF]/15 bg-[#101828]/65 px-4 py-3 backdrop-blur-md"
+            >
               <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-[#0F766E]" />
-                <span className="text-sm font-bold text-[#101828]">
-                  How a 7-Day Proof Sprint Works
+                <span className="rounded-md bg-[#C2410C] px-1.5 py-0.5 text-[10px] font-bold text-[#FFFFFF]">
+                  {item.step}
+                </span>
+                <span className="text-xs font-bold text-[#FFFFFF]">
+                  {item.label}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close preview"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FFFFFF] text-[#52525B] hover:text-[#101828]"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <p className="mt-1 text-[11px] leading-snug text-[#FAF9F6]/75">
+                {item.note}
+              </p>
             </div>
-
-            <div className="space-y-4 p-6">
-              {[
-                {
-                  step: "01",
-                  title: "Drop your Resume or LinkedIn PDF",
-                  detail:
-                    "SkillGap parses your current skills automatically. No manual form entry.",
-                },
-                {
-                  step: "02",
-                  title: "Paste one real job description",
-                  detail:
-                    "Get an honest split: skills you already have vs. Critical and Important gaps.",
-                },
-                {
-                  step: "03",
-                  title: "Ship 7 daily milestones & flip gaps to Proven",
-                  detail:
-                    "Check off each day as you build. Day 7 marks your gaps Proven and unlocks 5 interview defense questions.",
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="flex items-start gap-4 rounded-2xl border border-[#E4E4E7] bg-[#FAF9F6] p-4"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-bold text-[#FFFFFF]">
-                    {item.step}
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#101828]">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-[#52525B]">
-                      {item.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-full border border-[#E4E4E7] px-4 py-2 text-xs font-semibold text-[#52525B] hover:text-[#101828]"
-                >
-                  Close
-                </button>
-                <Link
-                  href={primaryHref}
-                  onClick={() => setModalOpen(false)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-5 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#115E59]"
-                >
-                  Start Your First Diff
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -277,7 +216,7 @@ export function WhyChooseSkillGapSection({
         {/* Left Column: Pill + Heading + Interactive 01-04 List */}
         <div className="lg:col-span-5">
           <div className="inline-flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2410C] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
               <Sparkles className="h-3 w-3" />
               Benefits
             </span>
@@ -288,7 +227,7 @@ export function WhyChooseSkillGapSection({
 
           <h2 className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-[#101828] sm:text-4xl">
             Why Engineers Choose{" "}
-            <span className="text-[#0F766E]">SkillGap</span>
+            <span className="text-[#C2410C]">SkillGap</span>
           </h2>
 
           <div className="mt-8 divide-y divide-[#E4E4E7]">
@@ -305,7 +244,9 @@ export function WhyChooseSkillGapSection({
                     <span
                       className={cn(
                         "text-sm font-bold transition-colors",
-                        isActive ? "text-[#0F766E]" : "text-[#A1A1AA] group-hover:text-[#52525B]"
+                        isActive
+                          ? "text-[#C2410C]"
+                          : "text-[#A1A1AA] group-hover:text-[#52525B]"
                       )}
                     >
                       {item.number}
@@ -313,7 +254,9 @@ export function WhyChooseSkillGapSection({
                     <span
                       className={cn(
                         "text-base font-bold transition-colors sm:text-lg",
-                        isActive ? "text-[#101828]" : "text-[#71717A] group-hover:text-[#101828]"
+                        isActive
+                          ? "text-[#101828]"
+                          : "text-[#71717A] group-hover:text-[#101828]"
                       )}
                     >
                       {item.title}
@@ -328,11 +271,11 @@ export function WhyChooseSkillGapSection({
                     {item.description}
                   </p>
 
-                  {/* Active bottom teal highlight line (matches reference) */}
+                  {/* Active bottom burnt-orange highlight line */}
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute bottom-0 left-0 h-0.5 bg-[#0F766E] transition-all duration-300",
+                      "absolute bottom-0 left-0 h-0.5 bg-[#C2410C] transition-all duration-300",
                       isActive ? "w-24 opacity-100" : "w-0 opacity-0"
                     )}
                   />
@@ -347,33 +290,33 @@ export function WhyChooseSkillGapSection({
               className="group inline-flex items-center gap-3 rounded-full bg-[#101828] py-2 pr-2 pl-5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E293B]"
             >
               Open the Studio
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C2410C] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </Link>
           </div>
         </div>
 
-        {/* Right Column: Glowing Orb + Simulated Live Mentor/Workspace Thread */}
+        {/* Right Column: Warm Orange Glowing Orb + Live Mentor Thread */}
         <div className="lg:col-span-7">
-          <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-[#F4F8F8] p-6 sm:p-10">
-            {/* Soft Glowing Teal/Cyan Aura Orb behind chat bubbles (matches reference) */}
+          <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-[#FDF8F4] p-6 sm:p-10">
+            {/* Soft Glowing Burnt-Orange Aura Orb behind chat bubbles */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(20,184,166,0.34)_0%,rgba(56,189,248,0.22)_45%,rgba(255,255,255,0)_72%)] blur-xl sm:h-80 sm:w-80"
+              className="pointer-events-none absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(234,88,12,0.30)_0%,rgba(251,146,60,0.20)_45%,rgba(255,255,255,0)_72%)] blur-xl sm:h-80 sm:w-80"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#0F766E]/20 bg-gradient-to-tr from-[#0F766E]/15 via-[#2DD4BF]/20 to-[#38BDF8]/15"
+              className="pointer-events-none absolute top-1/2 left-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C2410C]/20 bg-gradient-to-tr from-[#C2410C]/12 via-[#FB923C]/18 to-[#FED7AA]/20"
             />
 
             {/* Header Chip */}
             <div className="relative mb-6 flex items-center justify-between">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#FFFFFF]/90 px-3 py-1 text-[11px] font-semibold text-[#101828] backdrop-blur-sm">
-                <span className="h-2 w-2 rounded-full bg-[#0F766E]" />
+                <span className="h-2 w-2 rounded-full bg-[#C2410C]" />
                 {current.number} {current.title}
               </span>
-              <span className="rounded-full bg-[#FFFFFF]/80 px-2.5 py-1 text-[10px] font-semibold text-[#0F766E] backdrop-blur-sm">
+              <span className="rounded-full bg-[#FFFFFF]/85 px-2.5 py-1 text-[10px] font-semibold text-[#C2410C] backdrop-blur-sm">
                 Context-Synced
               </span>
             </div>
@@ -391,7 +334,7 @@ export function WhyChooseSkillGapSection({
                     )}
                   >
                     {isMentor && (
-                      <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[10px] font-bold text-[#FFFFFF] shadow-xs">
+                      <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#C2410C] text-[10px] font-bold text-[#FFFFFF] shadow-xs">
                         SG
                       </span>
                     )}
@@ -401,7 +344,7 @@ export function WhyChooseSkillGapSection({
                         "max-w-[82%] rounded-2xl px-4 py-3 text-xs leading-relaxed shadow-sm sm:text-[13px]",
                         isMentor
                           ? "rounded-tl-sm border border-[#E4E4E7] bg-[#FFFFFF]/95 text-[#101828] backdrop-blur-sm"
-                          : "rounded-tr-sm bg-[#0F3D3E] text-[#F8FAFC]"
+                          : "rounded-tr-sm bg-[#101828] text-[#FAF9F6]"
                       )}
                     >
                       {msg.text}
@@ -424,10 +367,10 @@ export function WhyChooseSkillGapSection({
             {/* Bottom Verification Strip */}
             <div className="relative mt-6 flex items-center justify-between rounded-xl border border-[#E4E4E7]/80 bg-[#FFFFFF]/85 px-4 py-2.5 text-[11px] text-[#52525B] backdrop-blur-sm">
               <span className="flex items-center gap-1.5 font-medium text-[#101828]">
-                <Check className="h-3.5 w-3.5 text-[#0F766E]" strokeWidth={2.5} />
+                <Check className="h-3.5 w-3.5 text-[#C2410C]" strokeWidth={2.5} />
                 Synced with your saved skills & active JD
               </span>
-              <span className="font-semibold text-[#0F766E]">Live in Studio</span>
+              <span className="font-semibold text-[#C2410C]">Live in Studio</span>
             </div>
           </div>
         </div>

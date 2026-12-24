@@ -21,7 +21,7 @@ import {
 import { LandingChatbot } from "@/components/landing-chatbot";
 import { HeroDashboardSnapshot } from "@/components/hero-dashboard-snapshot";
 import {
-  ShowcaseVideoBanner,
+  EditorialProofBanner,
   WhyChooseSkillGapSection,
 } from "@/components/landing-sections";
 
@@ -101,13 +101,13 @@ export default async function LandingPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6">
-        {/* HERO SECTION — Untouched Core Editorial Layout + Creative Live Dashboard Snapshot */}
+        {/* HERO SECTION — Untouched Core Editorial Layout + 3D Live Dashboard Snapshot */}
         <section className="relative pt-14 pb-16 lg:pt-20 lg:pb-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy Column */}
             <div className="animate-fade-up lg:col-span-7">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-3.5 py-1 text-xs font-medium text-[#52525B]">
-                <span className="h-2 w-2 rounded-full bg-[#0F766E]" />
+                <span className="h-2 w-2 rounded-full bg-[#C2410C]" />
                 Editorial Career Studio · Built for Proof-of-Work
               </div>
 
@@ -190,7 +190,7 @@ export default async function LandingPage() {
                       Senior Product Engineer · 3 Gaps Closed
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+                  <span className="shrink-0 rounded-full bg-[#FFF7ED] px-2.5 py-1 text-[11px] font-semibold text-[#C2410C]">
                     Day 05 / 07
                   </span>
                 </div>
@@ -245,11 +245,11 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          {/* CREATIVE LIVE DASHBOARD SNAPSHOT (Anchored inside Hero flow) */}
+          {/* 3D PERSPECTIVE LIVE DASHBOARD SNAPSHOT */}
           <HeroDashboardSnapshot />
         </section>
 
-        {/* SECTION 1 (REFERENCE STYLE): CENTER AURA FEATURE SHOWCASE */}
+        {/* SECTION 1: CENTER AURA FEATURE SHOWCASE (BURNT ORANGE PALETTE) */}
         <section
           id="how-it-works"
           className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-24"
@@ -257,7 +257,7 @@ export default async function LandingPage() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2410C] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
                   <Sparkles className="h-3 w-3" />
                   Features
                 </span>
@@ -267,7 +267,7 @@ export default async function LandingPage() {
               </div>
 
               <h2 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-[#101828] sm:text-4xl lg:text-[2.6rem]">
-                <span className="text-[#0F766E]">Real Proof-of-Work</span>{" "}
+                <span className="text-[#C2410C]">Real Proof-of-Work</span>{" "}
                 for Every Engineer
               </h2>
 
@@ -283,7 +283,7 @@ export default async function LandingPage() {
               className="group inline-flex items-center gap-3 rounded-full bg-[#101828] py-2 pr-2 pl-5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E293B]"
             >
               See the Studio
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C2410C] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </Link>
@@ -294,7 +294,7 @@ export default async function LandingPage() {
             {/* Left Floating Feature Card */}
             <div className="lg:col-span-4">
               <div className="relative rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 shadow-[0_14px_36px_-22px_rgba(16,24,40,0.16)]">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
                   <Target className="h-5 w-5" strokeWidth={1.75} />
                 </span>
                 <h3 className="mt-4 text-base font-bold text-[#101828]">
@@ -308,26 +308,26 @@ export default async function LandingPage() {
                 {/* Desktop Connector Arrow pointing right */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 -right-8 hidden h-px w-8 bg-gradient-to-r from-[#0F766E]/40 to-[#0F766E] lg:block"
+                  className="pointer-events-none absolute top-1/2 -right-8 hidden h-px w-8 bg-gradient-to-r from-[#C2410C]/40 to-[#C2410C] lg:block"
                 >
-                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#0F766E]" />
+                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#C2410C]" />
                 </div>
               </div>
             </div>
 
-            {/* Center Portrait with Glowing Teal/Cyan Aura Ring */}
+            {/* Center Portrait with Glowing Burnt-Orange Aura Ring */}
             <div className="relative mx-auto flex w-full max-w-[280px] items-center justify-center lg:col-span-4">
-              {/* Outer Glowing Aura Ring */}
+              {/* Outer Glowing Orange Aura Ring */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-5 rounded-full bg-[radial-gradient(circle,rgba(20,184,166,0.38)_0%,rgba(56,189,248,0.22)_50%,rgba(250,249,246,0)_74%)] blur-xl"
+                className="pointer-events-none absolute -inset-5 rounded-full bg-[radial-gradient(circle,rgba(234,88,12,0.34)_0%,rgba(251,146,60,0.22)_50%,rgba(250,249,246,0)_74%)] blur-xl"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-2 rounded-[36px] border border-[#0F766E]/25 bg-gradient-to-tr from-[#0F766E]/15 via-[#2DD4BF]/25 to-[#38BDF8]/15"
+                className="pointer-events-none absolute -inset-2 rounded-[36px] border border-[#C2410C]/25 bg-gradient-to-tr from-[#C2410C]/15 via-[#FB923C]/22 to-[#FED7AA]/20"
               />
 
-              <div className="relative overflow-hidden rounded-[28px] border-2 border-[#FFFFFF] bg-[#FFFFFF] shadow-[0_24px_48px_-20px_rgba(15,118,110,0.28)]">
+              <div className="relative overflow-hidden rounded-[28px] border-2 border-[#FFFFFF] bg-[#FFFFFF] shadow-[0_24px_48px_-20px_rgba(194,65,12,0.28)]">
                 <Image
                   src="/images/avatar-builder-2.jpg"
                   alt="Engineer reviewing 7-day skill diff plan"
@@ -357,12 +357,12 @@ export default async function LandingPage() {
                 {/* Desktop Connector Arrow pointing right */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 -left-8 hidden h-px w-8 bg-gradient-to-r from-[#0F766E] to-[#0F766E]/40 lg:block"
+                  className="pointer-events-none absolute top-1/2 -left-8 hidden h-px w-8 bg-gradient-to-r from-[#C2410C] to-[#C2410C]/40 lg:block"
                 >
-                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#0F766E]" />
+                  <span className="absolute -top-1 right-0 h-2 w-2 rotate-45 border-t border-r border-[#C2410C]" />
                 </div>
 
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
                   <FolderGit2 className="h-5 w-5" strokeWidth={1.75} />
                 </span>
                 <h3 className="mt-4 text-base font-bold text-[#101828]">
@@ -377,7 +377,7 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 2 (REFERENCE STYLE): SPLIT "FROM JOB POST TO CLEAR PROOF" */}
+        {/* SECTION 2: SPLIT "FROM JOB POST TO CLEAR PROOF" */}
         <section
           id="workspace"
           className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-24"
@@ -386,7 +386,7 @@ export default async function LandingPage() {
             {/* Left Copy & 3 Icon Rows */}
             <div className="lg:col-span-6">
               <div className="inline-flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2410C] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Readiness Intelligence
                 </span>
@@ -397,7 +397,7 @@ export default async function LandingPage() {
 
               <h2 className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-[#101828] sm:text-4xl">
                 From Job Post <br className="hidden sm:inline" />
-                to <span className="text-[#0F766E]">Clear Proof</span>
+                to <span className="text-[#C2410C]">Clear Proof</span>
               </h2>
 
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#52525B] sm:text-base">
@@ -411,7 +411,7 @@ export default async function LandingPage() {
                   const Icon = row.icon;
                   return (
                     <div key={row.title} className="flex items-start gap-3.5">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#0F766E]/15 bg-[#F0FDFA] text-[#0F766E]">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C2410C]/15 bg-[#FFF7ED] text-[#C2410C]">
                         <Icon className="h-4 w-4" strokeWidth={1.75} />
                       </span>
                       <div>
@@ -433,7 +433,7 @@ export default async function LandingPage() {
                   className="group inline-flex items-center gap-3 rounded-full bg-[#101828] py-2 pr-2 pl-5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E293B]"
                 >
                   Try with Your Own JD
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C2410C] text-[#FFFFFF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </Link>
@@ -442,7 +442,7 @@ export default async function LandingPage() {
 
             {/* Right Studio Portrait + 2 Floating White Metric Cards */}
             <div className="lg:col-span-6">
-              <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-gradient-to-b from-[#D5F3F1] via-[#E6F7F6] to-[#FFFFFF] p-3 shadow-[0_24px_60px_-28px_rgba(15,118,110,0.22)]">
+              <div className="relative overflow-hidden rounded-[30px] border border-[#E4E4E7] bg-gradient-to-b from-[#FFEDD5] via-[#FFF7ED] to-[#FFFFFF] p-3 shadow-[0_24px_60px_-28px_rgba(194,65,12,0.22)]">
                 <div className="relative overflow-hidden rounded-[24px]">
                   <Image
                     src="/images/insights-engineer.jpg"
@@ -452,36 +452,36 @@ export default async function LandingPage() {
                     className="aspect-[4/4.2] w-full object-cover object-top"
                   />
 
-                  {/* Subtle teal bottom tint for card legibility */}
+                  {/* Subtle warm burnt-orange bottom tint for card legibility */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0F766E]/45 via-[#0F766E]/10 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#101828]/55 via-[#C2410C]/15 to-transparent"
                   />
 
-                  {/* Two Floating Crisp White Stat Cards (Matching Reference) */}
+                  {/* Two Floating Crisp White Stat Cards */}
                   <div className="absolute right-4 bottom-4 left-4 grid grid-cols-2 gap-3">
                     <div className="rounded-2xl border border-[#FFFFFF]/80 bg-[#FFFFFF]/95 p-4 shadow-md backdrop-blur-sm">
                       <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#C2410C]" />
                         Sprint Length
                       </div>
                       <p className="mt-1.5 text-2xl font-bold tracking-tight text-[#101828]">
                         7 Days
                       </p>
-                      <p className="mt-0.5 text-[11px] font-medium text-[#0F766E]">
+                      <p className="mt-0.5 text-[11px] font-medium text-[#C2410C]">
                         3 critical gaps closed
                       </p>
                     </div>
 
                     <div className="rounded-2xl border border-[#FFFFFF]/80 bg-[#FFFFFF]/95 p-4 shadow-md backdrop-blur-sm">
                       <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#52525B]">
-                        <TrendingUp className="h-3.5 w-3.5 text-[#0F766E]" />
+                        <TrendingUp className="h-3.5 w-3.5 text-[#C2410C]" />
                         Avg Match Lift
                       </div>
                       <p className="mt-1.5 text-2xl font-bold tracking-tight text-[#101828]">
                         +48%
                       </p>
-                      <p className="mt-0.5 text-[11px] font-medium text-[#0F766E]">
+                      <p className="mt-0.5 text-[11px] font-medium text-[#C2410C]">
                         38% → 86% verified
                       </p>
                     </div>
@@ -492,12 +492,12 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION 3 (REFERENCE STYLE): WIDE CINEMATIC SHOWCASE BANNER */}
+        {/* SECTION 3: NON-CLICKABLE EDITORIAL PROOF BANNER */}
         <section className="py-6 lg:py-10">
-          <ShowcaseVideoBanner primaryHref={primaryHref} />
+          <EditorialProofBanner />
         </section>
 
-        {/* SECTION 4 (REFERENCE STYLE): WHY ENGINEERS CHOOSE SKILLGAP (INTERACTIVE 01-04) */}
+        {/* SECTION 4: WHY ENGINEERS CHOOSE SKILLGAP (INTERACTIVE 01-04) */}
         <WhyChooseSkillGapSection primaryHref={primaryHref} />
 
         {/* SECTION 5: HONEST FAQ */}
@@ -507,7 +507,7 @@ export default async function LandingPage() {
         >
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
                 Common questions
               </p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#101828]">
