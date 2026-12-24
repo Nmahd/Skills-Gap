@@ -196,12 +196,89 @@ function parseAndValidate<T>(raw: string, zodSchema: z.ZodType<T>): T {
   return validated.data;
 }
 
+export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high";
+
+function extractInteractionText(interaction: unknown): {
+  text: string;
+  status?: string;
+  errorDetail?: string;
+} {
+  if (!interaction || typeof interaction !== "object") {
+    return { text: "" };
+  }
+
+  const record = interaction as Record<string, unknown>;
+  const status =
+    typeof record.status === "string" ? record.status : undefined;
+  const errorObj = record.error;
+  const errorDetail =
+    typeof errorObj === "string"
+      ? errorObj
+      : errorObj &&
+          typeof errorObj === "object" &&
+          "message" in errorObj &&
+          typeof (errorObj as { message?: unknown }).message === "string"
+        ? (errorObj as { message: string }).message
+        : undefined;
+
+  if (typeof record.output_text === "string" && record.output_text.trim()) {
+    return { text: record.output_text.trim(), status, errorDetail };
+  }
+
+  // Fallback 1: scan interaction.steps for any model_output text parts
+  const collected: string[] = [];
+  if (Array.isArray(record.steps)) {
+    for (let i = record.steps.length - 1; i >= 0; i--) {
+      const step = record.steps[i] as Record<string, unknown> | undefined;
+      if (!step) continue;
+      if (step.type === "user_input") break;
+      if (step.type === "model_output" && Array.isArray(step.content)) {
+        const stepTexts: string[] = [];
+        for (const item of step.content) {
+          const part = item as Record<string, unknown> | undefined;
+          if (part?.type === "text" && typeof part.text === "string") {
+            stepTexts.push(part.text);
+          }
+        }
+        if (stepTexts.length > 0) {
+          collected.unshift(stepTexts.join(""));
+        }
+      }
+    }
+  }
+
+  if (collected.length > 0) {
+    const joined = collected.join("").trim();
+    if (joined) {
+      return { text: joined, status, errorDetail };
+    }
+  }
+
+  // Fallback 2: scan legacy/alternate outputs array if present on wire response
+  if (Array.isArray(record.outputs)) {
+    const outTexts: string[] = [];
+    for (const item of record.outputs) {
+      const part = item as Record<string, unknown> | undefined;
+      if (part?.type === "text" && typeof part.text === "string") {
+        outTexts.push(part.text);
+      }
+    }
+    const joined = outTexts.join("").trim();
+    if (joined) {
+      return { text: joined, status, errorDetail };
+    }
+  }
+
+  return { text: "", status, errorDetail };
+}
+
 export async function geminiStructured<T>(options: {
   messages: GeminiMessage[];
   schemaName: string;
   jsonSchema: Record<string, unknown>;
   zodSchema: z.ZodType<T>;
   maxTokens?: number;
+  thinkingLevel?: GeminiThinkingLevel;
   inlineDocuments?: GeminiInlineDocument[];
 }): Promise<T> {
   const { client, model } = getGeminiClient();
@@ -223,16 +300,23 @@ export async function geminiStructured<T>(options: {
           schema: options.jsonSchema,
         },
         generation_config: {
-          max_output_tokens: options.maxTokens ?? 1800,
+          max_output_tokens: Math.max(options.maxTokens ?? 2400, 2400),
+          thinking_level: options.thinkingLevel ?? "low",
         },
       }),
-      25000
+      35000
     );
 
-    const raw = interaction.output_text?.trim();
+    const { text: raw, status, errorDetail } =
+      extractInteractionText(interaction);
     if (!raw) {
+      const detail = errorDetail
+        ? ` (${errorDetail})`
+        : status && status !== "completed"
+          ? ` (status: ${status})`
+          : "";
       throw new Error(
-        "Gemini returned an empty structured response. Please retry."
+        `Gemini returned an empty structured response${detail}. Please retry.`
       );
     }
 
@@ -253,6 +337,7 @@ export async function geminiStructured<T>(options: {
 export async function geminiChat(options: {
   messages: GeminiMessage[];
   maxTokens?: number;
+  thinkingLevel?: GeminiThinkingLevel;
 }): Promise<string> {
   const { client, model } = getGeminiClient();
   const { systemInstruction, steps } = buildInteractionPayload(options.messages);
@@ -265,15 +350,21 @@ export async function geminiChat(options: {
         system_instruction: systemInstruction,
         input: steps,
         generation_config: {
-          max_output_tokens: options.maxTokens ?? 600,
+          max_output_tokens: Math.max(options.maxTokens ?? 800, 600),
+          thinking_level: options.thinkingLevel ?? "minimal",
         },
       }),
-      20000
+      25000
     );
 
-    const text = interaction.output_text?.trim();
+    const { text, status, errorDetail } = extractInteractionText(interaction);
     if (!text) {
-      throw new Error("Gemini returned an empty reply. Please retry.");
+      const detail = errorDetail
+        ? ` (${errorDetail})`
+        : status && status !== "completed"
+          ? ` (status: ${status})`
+          : "";
+      throw new Error(`Gemini returned an empty reply${detail}. Please retry.`);
     }
 
     return text;

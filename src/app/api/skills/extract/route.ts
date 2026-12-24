@@ -401,7 +401,8 @@ export async function POST(request: NextRequest) {
       schemaName: "resume_skill_extraction",
       jsonSchema: EXTRACTED_SKILLS_JSON_SCHEMA,
       zodSchema: extractedSkillsAiSchema,
-      maxTokens: 1200,
+      maxTokens: 2400,
+      thinkingLevel: "minimal",
       inlineDocuments: inlineDocuments.length > 0 ? inlineDocuments : undefined,
       messages: [
         {

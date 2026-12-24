@@ -27,6 +27,7 @@ export function LandingChatbot() {
   const [cooldown, setCooldown] = useState(0);
   const [remaining, setRemaining] = useState(MAX_GUEST_MESSAGES);
   const [error, setError] = useState<string | null>(null);
+  const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -48,13 +49,15 @@ export function LandingChatbot() {
     if (!trimmed || loading || cooldown > 0 || remaining <= 0) return;
 
     setError(null);
-    const nextHistory = messages.slice(-4);
+    setFailedQuestion(null);
+    // Only send clean paired history (never consecutive orphan user turns)
+    const cleanHistory = messages.slice(-4);
     setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
     setInput("");
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18000);
+    const timeoutId = setTimeout(() => controller.abort(), 28000);
 
     try {
       const res = await fetch("/api/public-chat", {
@@ -63,7 +66,7 @@ export function LandingChatbot() {
         signal: controller.signal,
         body: JSON.stringify({
           message: trimmed,
-          history: nextHistory,
+          history: cleanHistory,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -82,6 +85,9 @@ export function LandingChatbot() {
       ]);
       setCooldown(COOLDOWN_SECONDS);
     } catch (err) {
+      // Remove the unanswered user bubble so subsequent turns never corrupt history
+      setMessages((prev) => prev.slice(0, -1));
+      setFailedQuestion(trimmed);
       const isAbort = err instanceof Error && err.name === "AbortError";
       setError(
         isAbort
@@ -177,9 +183,20 @@ export function LandingChatbot() {
             )}
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-[#C2410C]/30 bg-[#FFF7ED] p-2.5 text-xs text-[#C2410C]">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{error}</span>
+              <div className="flex items-start justify-between gap-2 rounded-lg border border-[#C2410C]/30 bg-[#FFF7ED] p-2.5 text-xs text-[#C2410C]">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                {failedQuestion && !loading && cooldown <= 0 && !isLocked && (
+                  <button
+                    type="button"
+                    onClick={() => void sendQuestion(failedQuestion)}
+                    className="shrink-0 rounded-md border border-[#C2410C]/40 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-semibold text-[#C2410C] transition-colors hover:bg-[#C2410C] hover:text-[#FAF9F6]"
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 
