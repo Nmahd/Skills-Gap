@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import { SkillGapLogo } from "@/components/skillgap-logo";
+import {
+  LandingFaqAccordion,
+  LandingNav,
+} from "@/components/landing-interactions";
 
 const BENTO_PILLARS = [
   {
@@ -117,29 +121,7 @@ export default async function LandingPage() {
             <SkillGapLogo size="md" />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-[#52525B] md:flex">
-            <a
-              href="#how-it-works"
-              className="border-b-2 border-[#101828] pb-0.5 text-[#101828]"
-            >
-              How it works
-            </a>
-            <a
-              href="#workspace"
-              className="transition-colors hover:text-[#101828]"
-            >
-              Workspace
-            </a>
-            <a
-              href="#who-its-for"
-              className="transition-colors hover:text-[#101828]"
-            >
-              Who it&apos;s for
-            </a>
-            <a href="#faq" className="transition-colors hover:text-[#101828]">
-              FAQ
-            </a>
-          </nav>
+          <LandingNav />
 
           <div className="flex items-center gap-3">
             {!user && (
@@ -152,10 +134,13 @@ export default async function LandingPage() {
             )}
             <Link
               href={primaryHref}
-              className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-5 py-2.5 text-sm font-medium text-[#FAF9F6] transition-colors hover:bg-[#9A3412]"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-5 py-2.5 text-sm font-medium text-[#FAF9F6] transition-all duration-200 hover:bg-[#9A3412] active:scale-[0.98]"
             >
               {user ? "Open Studio" : "Start Free"}
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                strokeWidth={1.75}
+              />
             </Link>
           </div>
         </div>
@@ -166,7 +151,7 @@ export default async function LandingPage() {
         <section className="relative pt-14 pb-12 lg:pt-20 lg:pb-16">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy Column */}
-            <div className="lg:col-span-7">
+            <div className="animate-fade-up lg:col-span-7">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-3.5 py-1 text-xs font-medium text-[#52525B]">
                 <span className="h-2 w-2 rounded-full bg-[#0F766E]" />
                 Editorial Career Studio · Built for Proof-of-Work
@@ -202,14 +187,17 @@ export default async function LandingPage() {
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
                   href={primaryHref}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-6 py-3 text-sm font-semibold text-[#FAF9F6] transition-colors hover:bg-[#9A3412]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-6 py-3 text-sm font-semibold text-[#FAF9F6] transition-all duration-200 hover:bg-[#9A3412] active:scale-[0.98]"
                 >
                   {user ? "Go to Command Center" : "MAP YOUR FIRST JD"}
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={1.75}
+                  />
                 </Link>
                 <a
                   href="#workspace"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#101828] transition-colors hover:border-[#101828]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#101828] transition-all duration-200 hover:border-[#101828] active:scale-[0.98]"
                 >
                   See how it works
                 </a>
@@ -217,7 +205,7 @@ export default async function LandingPage() {
             </div>
 
             {/* Right Editorial Visual Card + Overlapping Dark Metric Card */}
-            <div className="relative lg:col-span-5">
+            <div className="animate-fade-up-delay relative lg:col-span-5">
               {/* Architectural Connector Lines (Desktop) */}
               <div
                 aria-hidden="true"
@@ -255,7 +243,7 @@ export default async function LandingPage() {
               </div>
 
               {/* Floating Dark Charcoal Metric Card (Doctorala Signature) */}
-              <div className="mt-4 rounded-2xl bg-[#101828] p-4 text-[#FAF9F6] shadow-sm sm:absolute sm:-top-7 sm:-right-5 sm:mt-0 sm:w-52">
+              <div className="mt-4 rounded-2xl bg-[#101828] p-4 text-[#FAF9F6] shadow-sm transition-transform duration-300 ease-out hover:-translate-y-1 sm:absolute sm:-top-7 sm:-right-5 sm:mt-0 sm:w-52">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#FAF9F6]/80">
                     Role Readiness
@@ -356,7 +344,7 @@ export default async function LandingPage() {
         {/* SECTION 2: HOW IT WORKS */}
         <section
           id="how-it-works"
-          className="border-t border-[#E4E4E7] py-16 lg:py-20"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
@@ -401,7 +389,7 @@ export default async function LandingPage() {
         {/* SECTION 3: LIVE WORKSPACE SHOWCASE */}
         <section
           id="workspace"
-          className="border-t border-[#E4E4E7] py-16 lg:py-20"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="rounded-3xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 sm:p-10">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-6">
@@ -569,7 +557,7 @@ export default async function LandingPage() {
         {/* SECTION 4: WHO IT'S FOR */}
         <section
           id="who-its-for"
-          className="border-t border-[#E4E4E7] py-16 lg:py-20"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
@@ -601,7 +589,10 @@ export default async function LandingPage() {
         </section>
 
         {/* SECTION 5: HONEST FAQ */}
-        <section id="faq" className="border-t border-[#E4E4E7] py-16 lg:py-20">
+        <section
+          id="faq"
+          className="scroll-mt-20 border-t border-[#E4E4E7] py-16 lg:py-20"
+        >
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
@@ -616,17 +607,8 @@ export default async function LandingPage() {
               </p>
             </div>
 
-            <div className="divide-y divide-[#E4E4E7] rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] lg:col-span-8">
-              {FAQS.map((item) => (
-                <div key={item.q} className="p-6">
-                  <h3 className="text-base font-semibold text-[#101828]">
-                    {item.q}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
-                    {item.a}
-                  </p>
-                </div>
-              ))}
+            <div className="lg:col-span-8">
+              <LandingFaqAccordion items={FAQS} />
             </div>
           </div>
         </section>
